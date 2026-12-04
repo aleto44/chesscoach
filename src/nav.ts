@@ -17,8 +17,6 @@ export type View =
   | "drills"
   | "drill-history"
   | "openings"
-  | "openings-course"
-  | "openings-legacy"
   | "puzzles"
   | "puzzle-history"
   | "profile"
@@ -41,8 +39,6 @@ export const VIEW_TITLE: Record<View, string> = {
   school: "School",
   drills: "Drills",
   openings: "Opening training",
-  "openings-course": "Opening courses",
-  "openings-legacy": "Legacy opening trainer",
   "drill-history": "Drill history",
   puzzles: "Puzzles",
   "puzzle-history": "Puzzle history",
@@ -67,8 +63,6 @@ const PARENT: Partial<Record<View, View>> = {
   school: "home",
   drills: "school",
   openings: "school",
-  "openings-course": "openings",
-  "openings-legacy": "openings",
   puzzles: "home",
   "drill-history": "drills",
   "puzzle-history": "puzzles",

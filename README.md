@@ -209,13 +209,8 @@ Millions of rated puzzles from the [Lichess puzzle database](https://database.li
 
 - **Opening courses** (the King's Indian and the London so far): instead of lines, a map of the
   opponent's setups and the decision each one asks of you, taught and then asked from memory on a
-  spaced-repetition schedule. Moves people really play that lose are played out against you.
-- **Legacy opening trainer:** pick a side and an opening (London, Italian, Queen's Gambit, and defences as
-  Black), then its main lines or the common mistakes to punish, and play it against the book. The opponent picks replies weighted by how often they're played.
-  Transpositions that cost nothing are accepted, and engine-equal alternatives are marked `≈`
-  instead of wrong. Ask **"why not?"** after leaving the line and the coach explains the theory.
-  Sometimes the opponent leaves the book with a real blunder, and you have to punish it. At the end
-  of every line you get **the plan**: what you're playing for, drawn on the board.
+  spaced-repetition schedule. Moves people really play that lose are played out against you. (The old
+  line-by-line trainer is gone; its lines still feed the opening book and the coach.)
 - **Endgame trainer:** convert the standard endings against Stockfish.
 - **Guess the move:** play through master games and predict each move.
 

@@ -11,8 +11,6 @@ import { timeControlLabel } from "../game/clock";
 import { go, useNav } from "../nav";
 import { refreshPuzzleDb, themeLabel, usePuzzleDb, type ThemeMastery } from "../puzzles/puzzles";
 import { rushBest as bestRush, startPuzzles, startRatedPuzzles, startRush, useParkedPuzzles } from "../puzzles/session";
-import { commonness, familyOf, findSet, modesOf, pickLine, shortName, TRAINING_SETS, type Commonness, type TrainingLine, type TrainingSet } from "../openings/training";
-import { startOpening } from "../openings/session";
 import { COURSES, counts, courseById } from "../openings/course";
 import { CourseMap } from "./CourseMap";
 import { fromLichess, POOL_LABEL, RATING_POOLS, signed, type PlayerRating } from "../rating";
@@ -31,7 +29,7 @@ import { TimerScreen } from "./Timer";
 import { LoadGame } from "./LoadGame";
 import { clockLabel, started as clockStarted, useTimer } from "../utility/timer";
 import { describe, join, joinable, useLive } from "../live";
-import { saveSetting, useSettings } from "../settings";
+import { useSettings } from "../settings";
 
 /** Drills and puzzles would leave a rated game's clock (or position) sitting mid-game. */
 export function useSessionsBlocked() {
@@ -55,9 +53,7 @@ export function Home() {
         {view === "school" && <SchoolMenu />}
         {view === "drills" && <DrillsMenu />}
         {view === "drill-history" && <DrillHistory />}
-        {view === "openings" && <OpeningsMenu />}
-        {view === "openings-legacy" && <OpeningTraining />}
-        {view === "openings-course" && <OpeningCourses />}
+        {view === "openings" && <OpeningCourses />}
         {view === "puzzles" && <PuzzlesMenu />}
         {view === "puzzle-history" && <PuzzleHistory />}
         {view === "profile" && <ProfileMenu />}
@@ -353,9 +349,8 @@ export function useRead<T>(cmd: string, args: Record<string, unknown>, offline: 
 
 function SchoolMenu() {
   const drills = useDrillCounts();
-  const seen = useSettings((st) => st.openingSeen);
-  const lines = TRAINING_SETS.flatMap((s) => s.lines);
-  const faced = lines.filter((l) => seen[l.moves.join(" ")]).length;
+  const progress = useSettings((s) => s.openingCourse);
+  const due = COURSES.reduce((n, c) => n + counts(c, progress).due, 0);
   return (
     <>
       <h2 className="section-title">School</h2>
@@ -370,7 +365,8 @@ function SchoolMenu() {
         <Tile
           icon="♜"
           title="Opening training"
-          sub={faced ? `Faced ${faced} of ${lines.length} lines` : "Every reply to your opening, and the mistakes to punish"}
+          sub={`Courses: ${COURSES.map((c) => c.name).join(", ")}. The decisions that matter, taught then spaced out`}
+          badge={due ? <span className="count">{due}</span> : null}
           onClick={() => go("openings")}
         />
         <Tile icon="♚" title="Endgame trainer" sub="Win the standard endings against Stockfish" onClick={() => go("endgames")} />
@@ -383,48 +379,8 @@ function SchoolMenu() {
   );
 }
 
-const COMMONNESS_LABEL: Record<Commonness, string> = {
-  common: "Common",
-  occasional: "Occasional",
-  rare: "Rare",
-};
-
-/** The opening picked last time, so coming back to the menu starts where the student was. */
-const OPENING_KEY = "cc-opening-set";
 /** The course picked last time on the courses screen. */
 const COURSE_KEY = "cc-opening-course";
-
-/**
- * Opening training's two ways in: the courses (decisions, taught then spaced, one opening at a time
- * as they're written) and the legacy line trainer, kept for the openings that have no course yet.
- */
-function OpeningsMenu() {
-  const progress = useSettings((s) => s.openingCourse);
-  const due = COURSES.reduce((n, c) => n + counts(c, progress).due, 0);
-  const seen = useSettings((st) => st.openingSeen);
-  const lines = TRAINING_SETS.flatMap((s) => s.lines);
-  const faced = lines.filter((l) => seen[l.moves.join(" ")]).length;
-  return (
-    <>
-      <h2 className="section-title">Opening training</h2>
-      <div className="menu-grid">
-        <Tile
-          icon="♜"
-          title="New opening training"
-          sub={`Courses: ${COURSES.map((c) => c.name).join(", ")}. The decisions that matter, taught then spaced out`}
-          badge={due ? <span className="count">{due}</span> : null}
-          onClick={() => go("openings-course")}
-        />
-        <Tile
-          icon="☰"
-          title="Legacy opening trainer"
-          sub={faced ? `Whole lines, every opening. Faced ${faced} of ${lines.length}` : "Whole lines for every opening, and the mistakes to punish"}
-          onClick={() => go("openings-legacy")}
-        />
-      </div>
-    </>
-  );
-}
 
 function savedCourseId(): string {
   try {
@@ -453,7 +409,7 @@ function OpeningCourses() {
   const pickSide = (c: "white" | "black") => c !== course.color && setId(COURSES.find((x) => x.color === c)!.id);
   return (
     <>
-      <h2 className="section-title">Opening courses</h2>
+      <h2 className="section-title">Opening training</h2>
       <div className="segmented opening-side">
         {sides.map((c) => (
           <button key={c} className={course.color === c ? "on" : ""} onClick={() => pickSide(c)}>
@@ -483,143 +439,6 @@ function OpeningCourses() {
     </>
   );
 }
-function savedSetId(): string {
-  try {
-    const id = localStorage.getItem(OPENING_KEY);
-    if (id && findSet(id)) return id;
-  } catch {
-    // Private mode: start at the first set.
-  }
-  return TRAINING_SETS[0].id;
-}
-
-/** What each way of training an opening is, under its tab. */
-const MODE_HELP: Record<string, string> = {
-  "Main lines": "The replies you'll face, the common ones most often.",
-  "Punish mistakes": "Your opponent makes a common mistake. Find the move that punishes it.",
-};
-
-/** How often a line has the opponent leave the book for a mistake to punish (openings/blunders.ts). */
-function OpponentMistakes() {
-  const pct = Math.round(useSettings((s) => s.openingBlunders) * 100);
-  return (
-    <label
-      className="opening-mistakes"
-      title="Now and then the opponent leaves the book for a mistake players at your rating really make, for you to punish. 0% plays the book every time."
-    >
-      <span className="muted small">Opponent mistakes</span>
-      <input
-        type="range"
-        className="elo-slider"
-        min={0}
-        max={100}
-        step={5}
-        value={pct}
-        onChange={(e) => saveSetting("openingBlunders", Number(e.target.value) / 100)}
-      />
-      <strong className="small">{pct}%</strong>
-    </label>
-  );
-}
-
-/**
- * Practice against the replies to one opening: pick a side, then the opening, then how to train it (main
- * lines or punishing mistakes), then a random line or one from the list. Kept to names and buttons: the
- * moves themselves are on the board once a line starts (and in a row's tooltip).
- */
-function OpeningTraining() {
-  const [setId, setSetIdState] = useState(savedSetId);
-  const setSetId = (id: string) => {
-    setSetIdState(id);
-    try {
-      localStorage.setItem(OPENING_KEY, id);
-    } catch {
-      // Private mode: not kept.
-    }
-  };
-  // Only the built-in openings here (a saved pick of the student's own lines falls back to the first).
-  const set = TRAINING_SETS.find((s) => s.id === setId) ?? TRAINING_SETS[0];
-  const family = familyOf(set);
-  const modes = modesOf(family);
-
-  // A session of its own, not a game: it doesn't touch the game in progress or the saved games.
-  const play = (line: TrainingLine) => startOpening(set.id, line);
-
-  const openings = TRAINING_SETS.filter((s) => s.color === set.color && !s.parent);
-  const pickSide = (c: "white" | "black") => c !== set.color && setSetId(TRAINING_SETS.find((s) => s.color === c && !s.parent)!.id);
-
-  return (
-    <>
-      <h2 className="section-title">Legacy opening trainer</h2>
-      {/* Three choices, each a level below the last: side, then opening, then how to train it. */}
-      <div className="segmented opening-side">
-        {(["white", "black"] as const).map((c) => (
-          <button key={c} className={set.color === c ? "on" : ""} onClick={() => pickSide(c)}>
-            {c === "white" ? "I play White" : "I play Black"}
-          </button>
-        ))}
-      </div>
-      <div className="opening-grid">
-        {openings.map((s) => (
-          <button key={s.id} className={`opening-card ${s.id === family.id ? "on" : ""}`} onClick={() => s.id !== family.id && setSetId(s.id)}>
-            <span className="opening-card-name">{s.name}</span>
-            {modesOf(s).length > 1 && <span className="mode-chip">+ Punish mistakes</span>}
-          </button>
-        ))}
-      </div>
-      <section className="opening-detail">
-        <div className="opening-detail-head">
-          <h3 className="opening-detail-title">{family.name}</h3>
-          {modes.length > 1 && (
-            <div className="segmented opening-modes">
-              {modes.map((s) => (
-                <button key={s.id} className={s.id === set.id ? "on" : ""} onClick={() => setSetId(s.id)}>
-                  {s.mode ?? s.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <OpeningLines set={set} play={play} />
-      </section>
-    </>
-  );
-}
-
-/** The opening's lines to play through, for the mode picked (main lines or punishing mistakes). */
-function OpeningLines({ set, play }: { set: TrainingSet; play: (line: TrainingLine) => void }) {
-  return (
-    <>
-      <p className="opening-mode-help muted">{MODE_HELP[set.mode ?? "Main lines"]}</p>
-      <div className="opening-start">
-        <button className="primary" disabled={!set.lines.length} onClick={() => play(pickLine(set))}>
-          ▶ Play a random line
-        </button>
-        <OpponentMistakes />
-      </div>
-      <h3 className="sub-title">
-        Or pick one
-      </h3>
-      <div className="opening-lines">
-        {/* Most played first, each with how often it comes up; ties keep the file's order. The moves are in the tooltip. */}
-        {[...set.lines]
-          .sort((a, b) => b.weight - a.weight)
-          .map((l) => {
-            const c = commonness(l);
-            return (
-              <button key={l.moves.join(" ")} className="opening-line" title={numberedMoves(l.moves)} onClick={() => play(l)}>
-                <span className="opening-line-name">{shortName(set, l)}</span>
-                <span className={`rarity ${c}`}>{COMMONNESS_LABEL[c]}</span>
-              </button>
-            );
-          })}
-      </div>
-    </>
-  );
-}
-
-const numberedMoves = (moves: string[]) => moves.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}.${m}` : m)).join(" ");
-
 function DrillsMenu() {
   const counts = useDrillCounts();
   const blocked = useSessionsBlocked();

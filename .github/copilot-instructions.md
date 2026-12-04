@@ -54,8 +54,7 @@ Rules:
 
 - The left/middle column shows the **home menu** (`src/components/Home.tsx`) or the screen picked from it:
   Games (Play rated: pick a clock and get paired with a Maia near your rating, `src/game/matchmaking.ts`;
-  Choose game: every option, rated or practice), School (drills, opening training (a submenu: New opening training, the courses,
-  and the Legacy opening trainer: side, then an opening, then Main lines or Punish mistakes), the endgame trainer, guess the move, win it again, find the plan, opening leaks), Puzzles, and Profile (weaknesses, rating history,
+  Choose game: every option, rated or practice), School (drills, opening training (the courses: side, then a course, then its map), the endgame trainer, guess the move, win it again, find the plan, opening leaks), Puzzles, and Profile (weaknesses, rating history,
   saved games, import from chess.com and Lichess). Saved games is its own screen
   (`src/components/SavedGames.tsx`): filters by source (chess.com, Lichess, rated or practice here),
   clock, color, result, date and opponent/opening, and a games-over-time chart with wins, draws and
@@ -115,9 +114,10 @@ Rules:
   traps outside the app, `node scripts/trap-harness.mjs [--set london] [--detours]` writes
   `trap-preview.html` (open it at `localhost:1420/trap-preview.html`), each trap stepped through as a drill.
 - An opening can have a course (`src/openings/courses/`, listed in `index.ts`: the King's Indian and the London), shown in
-  New opening training (the `openings-course` screen: side, then a course, then its map,
-  `src/components/CourseMap.tsx`); the line sets stay in the Legacy opening trainer (`openings-legacy`)
-  until each opening gets its course. A course teaches decisions, not lines:
+  Opening training (the `openings` screen: side, then a course, then its map,
+  `src/components/CourseMap.tsx`). The old line trainer's menu is gone (removed on purpose: courses
+  are the only way in); its line sets in `src/openings/training.ts` stay, because the opening book,
+  the coach, the plans and the trap scripts still read them. A course teaches decisions, not lines:
   chapters are the opponent's setups, each node a position (`path`), the course's move, what the
   opponent's last move means (`recognize`), why the answer, and a `watch` move that loses. A study run
   (`src/openings/courseSession.ts`, on the opening trainer's store with `course` set, shown by

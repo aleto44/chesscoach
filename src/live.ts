@@ -229,7 +229,7 @@ function viewOf(rec: LiveRecord): View {
     case "drill":
       return "drills";
     case "opening":
-      return s.course ? "openings-course" : "openings-legacy";
+      return "openings";
     case "endgame":
       return s.spec ? "convert" : "endgames";
     case "guess":

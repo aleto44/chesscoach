@@ -45,11 +45,117 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    ]
   }
  ],
+ "rnbqr1k1/ppp2pbp/3p1np1/8/2PNPB2/2N5/PP2BPPP/R2Q1RK1 b - -": [
+  {
+   "san": "c5",
+   "eval": -100,
+   "answerEval": 101,
+   "p": {
+    "800": 0.069,
+    "1000": 0.046
+   },
+   "refute": [
+    "Ndb5",
+    "Nxe4",
+    "Nd5"
+   ]
+  }
+ ],
+ "r1bqr1k1/ppp2pbp/3p1np1/8/2PQP3/2N1BP2/PP2B1PP/R4RK1 b - -": [
+  {
+   "san": "c5",
+   "eval": -117,
+   "answerEval": 367,
+   "p": {
+    "800": 0.158,
+    "1000": 0.096,
+    "1200": 0.055
+   },
+   "refute": [
+    "Qd2",
+    "b6",
+    "Rad1"
+   ]
+  }
+ ],
+ "r1bqr1k1/ppp2pbp/3p2p1/7n/2PBP3/2N2P2/PP1QB1PP/R4RK1 b - -": [
+  {
+   "san": "c5",
+   "eval": -232,
+   "answerEval": -45,
+   "p": {
+    "800": 0.139,
+    "1000": 0.118,
+    "1200": 0.093,
+    "1400": 0.063
+   },
+   "refute": [
+    "Bxg7",
+    "Nxg7",
+    "Rad1",
+    "Ne6",
+    "Nb5",
+    "Qe7",
+    "Qxd6"
+   ]
+  }
+ ],
+ "r1bqr1k1/ppp2pBp/3p2p1/8/2P1Pn2/2N2P2/PP1QB1PP/R4RK1 b - -": [
+  {
+   "san": "Kxg7",
+   "eval": -671,
+   "answerEval": 0,
+   "p": {
+    "800": 0.356,
+    "1000": 0.256,
+    "1200": 0.177,
+    "1400": 0.111,
+    "1600": 0.066
+   },
+   "refute": [
+    "Qxf4",
+    "c6",
+    "Kh1"
+   ]
+  }
+ ],
+ "r1b1r1k1/ppp2pBp/3p2p1/6q1/2P1Pn2/2N2PP1/PP1QB2P/R4RK1 b - -": [
+  {
+   "san": "Kxg7",
+   "eval": -588,
+   "answerEval": 570,
+   "p": {
+    "800": 0.118,
+    "1000": 0.087,
+    "1200": 0.061,
+    "1400": 0.041
+   },
+   "refute": [
+    "Qxf4",
+    "Qxf4",
+    "gxf4"
+   ]
+  }
+ ],
  "rnbq1rk1/pp2ppbp/3p1np1/2P5/2P1P3/2N1BP2/PP4PP/R2QKBNR b KQ -": [
   {
+   "san": "Nc6",
+   "eval": -138,
+   "answerEval": -13,
+   "p": {
+    "800": 0.1,
+    "1000": 0.079,
+    "1200": 0.065,
+    "1400": 0.051
+   },
+   "refute": [
+    "cxd6"
+   ]
+  },
+  {
    "san": "Qa5",
-   "eval": -159,
-   "answerEval": -18,
+   "eval": -184,
+   "answerEval": -12,
    "p": {
     "800": 0.055,
     "1000": 0.06,
@@ -67,8 +173,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbr2k1/pp2ppbp/5np1/2B5/2P1P3/2N2P2/PP4PP/R3KBNR b KQ -": [
   {
    "san": "b6",
-   "eval": -231,
-   "answerEval": -9,
+   "eval": -229,
+   "answerEval": -10,
    "p": {
     "800": 0.152,
     "1000": 0.134,
@@ -82,8 +188,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Nbd7",
-   "eval": -307,
-   "answerEval": -15,
+   "eval": -315,
+   "answerEval": -8,
    "p": {
     "800": 0.046
    },
@@ -93,21 +199,21 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "e5",
-   "eval": -192,
-   "answerEval": -15,
+   "eval": -172,
+   "answerEval": -11,
    "p": {
     "800": 0.044
    },
    "refute": [
-    "Nge2",
+    "Nd5",
     "Na6",
-    "Ba3"
+    "Be7"
    ]
   },
   {
    "san": "Na6",
-   "eval": -281,
-   "answerEval": -20,
+   "eval": -266,
+   "answerEval": -6,
    "p": {
     "1600": 0.04,
     "1800": 0.047,
@@ -121,8 +227,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbq1rk1/pp3pbp/3ppnp1/2pP4/2P1PP2/2N2N2/PP2B1PP/R1BQK2R b KQ -": [
   {
    "san": "Nbd7",
-   "eval": -293,
-   "answerEval": -31,
+   "eval": -272,
+   "answerEval": -34,
    "p": {
     "800": 0.08,
     "1000": 0.08,
@@ -135,8 +241,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "e5",
-   "eval": -181,
-   "answerEval": -31,
+   "eval": -161,
+   "answerEval": -32,
    "p": {
     "800": 0.051
    },
@@ -150,8 +256,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbq1rk1/pp3pbp/3p1np1/2pP4/4PP2/2N2N2/PP2B1PP/R1BQK2R b KQ -": [
   {
    "san": "Qa5",
-   "eval": -185,
-   "answerEval": -28,
+   "eval": -179,
+   "answerEval": -18,
    "p": {
     "800": 0.079,
     "1000": 0.079,
@@ -160,16 +266,34 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    },
    "refute": [
     "O-O",
-    "Nbd7",
-    "e5"
+    "Qb6",
+    "a4"
+   ]
+  }
+ ],
+ "rnbqr1k1/pp3pbp/3p1np1/2pPP3/5P2/2N2N2/PP2B1PP/R1BQK2R b KQ -": [
+  {
+   "san": "Ng4",
+   "eval": -133,
+   "answerEval": -9,
+   "p": {
+    "800": 0.04,
+    "1600": 0.044,
+    "1800": 0.066,
+    "2000": 0.087
+   },
+   "refute": [
+    "h3",
+    "Nh6",
+    "O-O"
    ]
   }
  ],
  "rnbqr1k1/pp3pbp/5np1/2pPP3/8/2N2N2/PP2B1PP/R1BQK2R b KQ -": [
   {
    "san": "Nxd5",
-   "eval": -429,
-   "answerEval": -21,
+   "eval": -406,
+   "answerEval": -6,
    "p": {
     "800": 0.109,
     "1000": 0.071,
@@ -181,8 +305,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Nh5",
-   "eval": -236,
-   "answerEval": -27,
+   "eval": -193,
+   "answerEval": 0,
    "p": {
     "800": 0.083,
     "1000": 0.068,
@@ -190,16 +314,16 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    },
    "refute": [
     "O-O",
-    "h6",
-    "Bd3"
+    "Bg4",
+    "Bg5"
    ]
   }
  ],
  "rnbqr1k1/pp3pbp/6p1/2pPP1B1/6n1/2N2N2/PP2B1PP/R2QK2R b KQ -": [
   {
    "san": "Qa5",
-   "eval": -113,
-   "answerEval": 17,
+   "eval": -118,
+   "answerEval": 1,
    "p": {
     "800": 0.264,
     "1000": 0.293,
@@ -216,9 +340,28 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    ]
   },
   {
+   "san": "f6",
+   "eval": -102,
+   "answerEval": 13,
+   "p": {
+    "800": 0.222,
+    "1000": 0.214,
+    "1200": 0.202,
+    "1400": 0.181,
+    "1600": 0.152,
+    "1800": 0.122,
+    "2000": 0.096
+   },
+   "refute": [
+    "Bd2",
+    "Nxe5",
+    "Nxe5"
+   ]
+  },
+  {
    "san": "Qd7",
-   "eval": -439,
-   "answerEval": 7,
+   "eval": -437,
+   "answerEval": 13,
    "p": {
     "800": 0.107,
     "1000": 0.074,
@@ -227,15 +370,13 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    "refute": [
     "Bb5",
     "Nc6",
-    "dxc6",
-    "Qxd1+",
-    "Kxd1"
+    "dxc6"
    ]
   },
   {
    "san": "Nxe5",
-   "eval": -603,
-   "answerEval": 19,
+   "eval": -586,
+   "answerEval": 16,
    "p": {
     "800": 0.062,
     "1000": 0.041
@@ -250,8 +391,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Qc7",
-   "eval": -147,
-   "answerEval": 15,
+   "eval": -163,
+   "answerEval": 22,
    "p": {
     "800": 0.053,
     "1000": 0.046
@@ -266,8 +407,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbq1rk1/ppp1ppbp/3p1np1/6B1/2PPP3/2N5/PP2BPPP/R2QK1NR b KQ -": [
   {
    "san": "e5",
-   "eval": -107,
-   "answerEval": -55,
+   "eval": -93,
+   "answerEval": -50,
    "p": {
     "800": 0.112,
     "1000": 0.095,
@@ -291,8 +432,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbq1rk1/pp2ppb1/3p1npp/2pP4/2P1P3/2N1B3/PP2BPPP/R2QK1NR b KQ -": [
   {
    "san": "e5",
-   "eval": -171,
-   "answerEval": -63,
+   "eval": -168,
+   "answerEval": -42,
    "p": {
     "1400": 0.051,
     "1600": 0.07,
@@ -301,16 +442,16 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    },
    "refute": [
     "h4",
-    "Nh7",
-    "g4"
+    "b5",
+    "cxb5"
    ]
   }
  ],
  "r1bq1rk1/pppnppbp/3p1np1/8/2PP4/2N2NP1/PP2PPBP/R1BQ1RK1 b - -": [
   {
    "san": "b6",
-   "eval": -252,
-   "answerEval": -56,
+   "eval": -265,
+   "answerEval": -54,
    "p": {
     "800": 0.098,
     "1000": 0.069,
@@ -319,17 +460,15 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    "refute": [
     "Ne5",
     "dxe5",
-    "Bxa8",
-    "exd4",
-    "Qxd4"
+    "Bxa8"
    ]
   }
  ],
  "rnbq1rk1/ppp1ppbp/3p1np1/8/3P1B2/4PN2/PPP1BPPP/RN1Q1RK1 b - -": [
   {
    "san": "e5",
-   "eval": -88,
-   "answerEval": -17,
+   "eval": -106,
+   "answerEval": -7,
    "p": {},
    "refute": [
     "dxe5"
@@ -339,8 +478,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbqk2r/ppp1ppbp/3p1np1/8/2BPP3/2N2N2/PPP2PPP/R1BQK2R b KQkq -": [
   {
    "san": "Nbd7",
-   "eval": -307,
-   "answerEval": -25,
+   "eval": -310,
+   "answerEval": -32,
    "p": {
     "800": 0.046,
     "1000": 0.049,
@@ -348,8 +487,6 @@ export const PITFALLS: Record<string, Pitfall[]> = {
     "1400": 0.041
    },
    "refute": [
-    "e5",
-    "Ng4",
     "Bxf7+",
     "Kxf7",
     "Ng5+",
@@ -365,8 +502,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbq1rk1/ppp1ppbp/3p1np1/8/2BPP3/2N2N2/PPP2PPP/R1BQ1RK1 b - -": [
   {
    "san": "Nbd7",
-   "eval": -164,
-   "answerEval": -26,
+   "eval": -177,
+   "answerEval": -16,
    "p": {
     "800": 0.188,
     "1000": 0.193,
@@ -386,8 +523,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "e5",
-   "eval": -232,
-   "answerEval": -29,
+   "eval": -205,
+   "answerEval": -28,
    "p": {
     "800": 0.065,
     "1000": 0.053,
@@ -406,8 +543,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbq1rk1/ppp1ppbp/3p1np1/4P3/2BP4/2N2N2/PPP2PPP/R1BQK2R b KQ -": [
   {
    "san": "Nfd7",
-   "eval": -184,
-   "answerEval": -1,
+   "eval": -186,
+   "answerEval": 8,
    "p": {
     "800": 0.065,
     "1000": 0.059,
@@ -425,8 +562,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Ng4",
-   "eval": -155,
-   "answerEval": 3,
+   "eval": -159,
+   "answerEval": 7,
    "p": {
     "1800": 0.044,
     "2000": 0.047
@@ -434,15 +571,15 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    "refute": [
     "h3",
     "Nh6",
-    "Qe2"
+    "Bf4"
    ]
   }
  ],
  "rnbq1rk1/ppp1ppbp/3p1npB/8/3PP3/2N5/PPPQ1PPP/R3KBNR b KQ -": [
   {
    "san": "Ng4",
-   "eval": -187,
-   "answerEval": -58,
+   "eval": -168,
+   "answerEval": -52,
    "p": {
     "800": 0.073,
     "1000": 0.064,
@@ -451,15 +588,15 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    "refute": [
     "Bxg7",
     "Kxg7",
-    "f3"
+    "O-O-O"
    ]
   }
  ],
  "rnbqk2r/pp2ppbp/3p1np1/2P5/4PP2/2N2N2/PPP3PP/R1BQKB1R b KQkq -": [
   {
    "san": "dxc5",
-   "eval": -341,
-   "answerEval": -55,
+   "eval": -310,
+   "answerEval": -43,
    "p": {
     "800": 0.36,
     "1000": 0.325,
@@ -472,28 +609,53 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    "refute": [
     "Qxd8+",
     "Kxd8",
-    "Ng5"
+    "e5"
    ]
   }
  ],
  "rnbqk2r/ppp1ppbp/3p1np1/4P3/3P4/2N2N2/PPP2PPP/R1BQKB1R b KQkq -": [
   {
    "san": "Nh5",
-   "eval": -141,
-   "answerEval": 5,
+   "eval": -155,
+   "answerEval": 0,
    "p": {},
    "refute": [
     "h3",
     "f5",
-    "Bc4"
+    "Bd2",
+    "c5",
+    "exd6",
+    "Qxd6",
+    "Nb5",
+    "Qd8",
+    "dxc5"
    ]
   }
  ],
  "rnbqk2r/ppp1ppbp/5np1/4P3/8/2N2N2/PPP2PPP/R1BQKB1R b KQkq -": [
   {
+   "san": "Nfd7",
+   "eval": -102,
+   "answerEval": 61,
+   "p": {
+    "800": 0.177,
+    "1000": 0.148,
+    "1200": 0.123,
+    "1400": 0.1,
+    "1600": 0.08,
+    "1800": 0.062,
+    "2000": 0.044
+   },
+   "refute": [
+    "e6",
+    "fxe6",
+    "Ng5"
+   ]
+  },
+  {
    "san": "Ng4",
-   "eval": -175,
-   "answerEval": 47,
+   "eval": -160,
+   "answerEval": 61,
    "p": {
     "800": 0.149,
     "1000": 0.11,
@@ -504,38 +666,37 @@ export const PITFALLS: Record<string, Pitfall[]> = {
     "2000": 0.041
    },
    "refute": [
-    "Qxd8+",
-    "Kxd8",
-    "Bf4"
+    "Bf4",
+    "Nc6",
+    "Bb5"
    ]
   }
  ],
- "rnbq1rk1/ppp1ppbp/3p1np1/8/3PP3/2NB1N2/PPP2PPP/R1BQ1RK1 b - -": [
+ "rnbqk2r/ppp1ppbp/3p1np1/8/3PP3/2N2N1P/PPP2PP1/R1BQKB1R b KQkq -": [
   {
-   "san": "e5",
-   "eval": -178,
-   "answerEval": -29,
+   "san": "Nbd7",
+   "eval": -191,
+   "answerEval": -50,
    "p": {
-    "800": 0.091,
-    "1000": 0.08,
-    "1200": 0.073,
-    "1400": 0.068,
-    "1600": 0.064,
-    "1800": 0.061,
-    "2000": 0.06
+    "800": 0.078,
+    "1000": 0.091,
+    "1200": 0.096,
+    "1400": 0.093,
+    "1600": 0.081,
+    "1800": 0.059
    },
    "refute": [
-    "dxe5",
-    "dxe5",
-    "Nxe5"
+    "e5",
+    "Ng8",
+    "Bf4"
    ]
   }
  ],
  "rnbqk2r/ppp1ppbp/3p1np1/8/2BPP3/2N5/PPP1QPPP/R1B1K1NR b KQkq -": [
   {
    "san": "Nbd7",
-   "eval": -179,
-   "answerEval": -5,
+   "eval": -175,
+   "answerEval": -1,
    "p": {
     "800": 0.056,
     "1000": 0.06,
@@ -550,25 +711,11 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    ]
   }
  ],
- "rnbq1rk1/ppp1ppbp/3p1np1/8/2BPP3/2N1BN2/PPP2PPP/R2QK2R b KQ -": [
-  {
-   "san": "e5",
-   "eval": -150,
-   "answerEval": -7,
-   "p": {
-    "800": 0.055,
-    "1000": 0.042
-   },
-   "refute": [
-    "dxe5"
-   ]
-  }
- ],
  "rnbq1rk1/ppp1ppbp/3p1np1/8/2BPP3/2N2N1P/PPP2PP1/R1BQK2R b KQ -": [
   {
    "san": "Nbd7",
-   "eval": -337,
-   "answerEval": -4,
+   "eval": -336,
+   "answerEval": -6,
    "p": {
     "800": 0.251,
     "1000": 0.261,
@@ -586,8 +733,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "e5",
-   "eval": -220,
-   "answerEval": -2,
+   "eval": -223,
+   "answerEval": -3,
    "p": {
     "800": 0.083,
     "1000": 0.064,
@@ -601,17 +748,15 @@ export const PITFALLS: Record<string, Pitfall[]> = {
     "dxe5",
     "Qxd8",
     "Rxd8",
-    "Nxe5",
-    "Nxe4",
-    "Bxf7+"
+    "Nxe5"
    ]
   }
  ],
  "rnbqk2r/ppp1ppbp/3p1np1/4P3/3P1P2/2N5/PPP3PP/R1BQKBNR b KQkq -": [
   {
    "san": "Ng4",
-   "eval": -144,
-   "answerEval": -12,
+   "eval": -168,
+   "answerEval": -22,
    "p": {
     "1800": 0.05,
     "2000": 0.05
@@ -619,15 +764,15 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    "refute": [
     "h3",
     "Nh6",
-    "g4"
+    "Be3"
    ]
   }
  ],
  "rnbqk2r/pppnppbp/3p2p1/4P3/3P1P2/2N2N2/PPP3PP/R1BQKB1R b KQkq -": [
   {
    "san": "dxe5",
-   "eval": -126,
-   "answerEval": -18,
+   "eval": -129,
+   "answerEval": -22,
    "p": {
     "800": 0.303,
     "1000": 0.283,
@@ -644,24 +789,9 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    ]
   },
   {
-   "san": "Nc6",
-   "eval": -130,
-   "answerEval": -9,
-   "p": {
-    "800": 0.049,
-    "1000": 0.048,
-    "1200": 0.045
-   },
-   "refute": [
-    "h4",
-    "dxe5",
-    "dxe5"
-   ]
-  },
-  {
    "san": "e6",
-   "eval": -151,
-   "answerEval": -9,
+   "eval": -131,
+   "answerEval": -10,
    "p": {
     "1600": 0.048,
     "1800": 0.058,
@@ -677,8 +807,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbq1rk1/ppp1ppbp/3p1np1/8/3PP3/2N1B3/PPPQ1PPP/2KR1BNR b - -": [
   {
    "san": "e5",
-   "eval": -309,
-   "answerEval": -107,
+   "eval": -301,
+   "answerEval": -85,
    "p": {
     "800": 0.105,
     "1000": 0.083,
@@ -691,23 +821,23 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Bg4",
-   "eval": -228,
-   "answerEval": -115,
+   "eval": -245,
+   "answerEval": -118,
    "p": {
     "800": 0.061
    },
    "refute": [
     "f3",
-    "Be6",
-    "h4"
+    "Bc8",
+    "Bh6"
    ]
   }
  ],
  "rnb1kb1r/ppp1pppp/8/4n3/5B2/8/PPP2PPP/RN2KBNR b kq -": [
   {
    "san": "Nc4",
-   "eval": -466,
-   "answerEval": 234,
+   "eval": -462,
+   "answerEval": 239,
    "p": {
     "800": 0.041
    },
@@ -719,8 +849,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnb1k2r/ppp1ppbp/5np1/4P3/8/2N2N2/PPP2PPP/R1BK1B1R b kq -": [
   {
    "san": "Nh5",
-   "eval": -133,
-   "answerEval": 129,
+   "eval": -138,
+   "answerEval": 133,
    "p": {},
    "refute": [
     "h3",
@@ -732,8 +862,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnb1k2r/ppp1ppbp/6p1/4P3/6n1/5N1P/PPP2PP1/R1BNKB1R b KQkq -": [
   {
    "san": "Nh6",
-   "eval": -134,
-   "answerEval": 140,
+   "eval": -141,
+   "answerEval": 151,
    "p": {},
    "refute": [
     "Nc3",
@@ -746,35 +876,30 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    ]
   }
  ],
- "rnb1k2r/ppp1ppbp/6p1/4P3/5Bn1/5N2/PPP2PPP/R2NKB1R b KQkq -": [
-  {
-   "san": "O-O",
-   "eval": -80,
-   "answerEval": 39,
-   "p": {
-    "800": 0.231,
-    "1000": 0.18,
-    "1200": 0.139,
-    "1400": 0.105,
-    "1600": 0.076,
-    "1800": 0.048
-   },
-   "refute": [
-    "h3",
-    "g5",
-    "Bg3",
-    "Nh6",
-    "Nc3",
-    "Rd8",
-    "Nxg5"
-   ]
-  }
- ],
  "rnbq1rk1/ppp1ppbp/3p1np1/4P3/3P4/2NB1N2/PPP2PPP/R1BQK2R b KQ -": [
   {
+   "san": "Nfd7",
+   "eval": -105,
+   "answerEval": 24,
+   "p": {
+    "800": 0.064,
+    "1000": 0.06,
+    "1200": 0.06,
+    "1400": 0.066,
+    "1600": 0.088,
+    "1800": 0.132,
+    "2000": 0.2
+   },
+   "refute": [
+    "e6",
+    "fxe6",
+    "h4"
+   ]
+  },
+  {
    "san": "Ng4",
-   "eval": -145,
-   "answerEval": 26,
+   "eval": -118,
+   "answerEval": 40,
    "p": {},
    "refute": [
     "h3",
@@ -786,8 +911,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rn1q1rk1/ppp1ppbp/3p1np1/8/3PP1b1/2NB1N1P/PPP2PP1/R1BQ1RK1 b - -": [
   {
    "san": "Bd7",
-   "eval": -163,
-   "answerEval": -19,
+   "eval": -170,
+   "answerEval": -25,
    "p": {
     "800": 0.13,
     "1000": 0.165,
@@ -804,8 +929,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Bh5",
-   "eval": -250,
-   "answerEval": -20,
+   "eval": -275,
+   "answerEval": -19,
    "p": {
     "800": 0.049,
     "1000": 0.049,
@@ -821,8 +946,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Bc8",
-   "eval": -101,
-   "answerEval": -23,
+   "eval": -104,
+   "answerEval": -17,
    "p": {},
    "refute": [
     "Qe2",
@@ -834,22 +959,24 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rn1q1rk1/ppp1ppbp/3p1np1/4P3/3P2b1/2NB1N2/PPP2PPP/R1BQ1RK1 b - -": [
   {
    "san": "Bxf3",
-   "eval": -258,
-   "answerEval": 18,
+   "eval": -206,
+   "answerEval": 13,
    "p": {
     "800": 0.065,
     "1000": 0.049
    },
    "refute": [
     "Qxf3",
-    "Nfd7",
+    "dxe5",
+    "dxe5",
+    "Ne8",
     "Qxb7"
    ]
   },
   {
    "san": "Nh5",
-   "eval": -97,
-   "answerEval": 13,
+   "eval": -88,
+   "answerEval": 24,
    "p": {},
    "refute": [
     "h3",
@@ -861,8 +988,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rn1q1rk1/ppp1ppbp/5np1/4P3/6b1/2NB1N2/PPP2PPP/R1BQ1RK1 b - -": [
   {
    "san": "Bxf3",
-   "eval": -294,
-   "answerEval": -5,
+   "eval": -297,
+   "answerEval": 11,
    "p": {
     "800": 0.159,
     "1000": 0.124,
@@ -880,8 +1007,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnb2rk1/ppp1ppbp/5np1/4P3/5B2/2N2N2/PPP2PPP/3RKB1R b K -": [
   {
    "san": "Ng4",
-   "eval": -274,
-   "answerEval": 0,
+   "eval": -271,
+   "answerEval": 14,
    "p": {
     "800": 0.344,
     "1000": 0.293,
@@ -901,8 +1028,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Nfd7",
-   "eval": -170,
-   "answerEval": -4,
+   "eval": -154,
+   "answerEval": 3,
    "p": {
     "800": 0.289,
     "1000": 0.293,
@@ -920,8 +1047,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Ne8",
-   "eval": -134,
-   "answerEval": -5,
+   "eval": -130,
+   "answerEval": 4,
    "p": {
     "1600": 0.043,
     "1800": 0.053,
@@ -941,8 +1068,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq -": [
   {
    "san": "Bg4",
-   "eval": -94,
-   "answerEval": 62,
+   "eval": -99,
+   "answerEval": 58,
    "p": {
     "800": 0.067,
     "1000": 0.064,
@@ -958,8 +1085,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Nbd7",
-   "eval": -155,
-   "answerEval": 60,
+   "eval": -140,
+   "answerEval": 54,
    "p": {
     "800": 0.044,
     "1000": 0.052,
@@ -970,16 +1097,16 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    },
    "refute": [
     "e5",
-    "Nd5",
-    "c4"
+    "dxe5",
+    "dxe5"
    ]
   }
  ],
  "rnbqkb1r/ppp1pppp/3p4/8/2BPn3/8/PPP1QPPP/RNB1K1NR b KQkq -": [
   {
    "san": "Bf5",
-   "eval": -182,
-   "answerEval": 96,
+   "eval": -250,
+   "answerEval": 104,
    "p": {
     "800": 0.1,
     "1000": 0.072,
@@ -995,8 +1122,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbqkb1r/ppp2ppp/3p1n2/4P3/4P3/5P2/PPP3PP/RNBQKBNR b KQkq -": [
   {
    "san": "Nfd7",
-   "eval": -121,
-   "answerEval": -45,
+   "eval": -123,
+   "answerEval": -38,
    "p": {
     "800": 0.069,
     "1000": 0.06,
@@ -1012,8 +1139,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbqk2r/ppp1ppb1/3p1npp/8/3PP3/2N1B3/PPPQ1PPP/R3KBNR b KQkq -": [
   {
    "san": "O-O",
-   "eval": -230,
-   "answerEval": -33,
+   "eval": -250,
+   "answerEval": -29,
    "p": {
     "800": 0.3,
     "1000": 0.183,
@@ -1027,9 +1154,26 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  ],
  "rnbq1rk1/ppp1ppbp/3p1np1/6B1/3PP3/2N2N2/PPPQ1PPP/R3KB1R b KQ -": [
   {
+   "san": "e5",
+   "eval": -203,
+   "answerEval": -49,
+   "p": {
+    "800": 0.056
+   },
+   "refute": [
+    "dxe5",
+    "dxe5",
+    "Qxd8",
+    "Rxd8",
+    "Nd5",
+    "Rxd5",
+    "exd5"
+   ]
+  },
+  {
    "san": "h6",
-   "eval": -368,
-   "answerEval": -40,
+   "eval": -326,
+   "answerEval": -47,
    "p": {
     "800": 0.05
    },
@@ -1041,34 +1185,43 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbq1rk1/ppp1pp1p/3p1bp1/4P3/3P4/2N2N2/PPP2PPP/R2QKB1R b KQ -": [
   {
    "san": "Bxe5",
-   "eval": -528,
-   "answerEval": 84,
+   "eval": -499,
+   "answerEval": 81,
    "p": {},
    "refute": [
     "dxe5"
    ]
   }
  ],
- "rnbq1rk1/ppp1ppbp/3p1np1/6B1/3PP3/2NB1N2/PPP2PPP/R2QK2R b KQ -": [
+ "rnbqk2r/ppp1ppbp/3p1np1/8/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq -": [
   {
-   "san": "e5",
-   "eval": -147,
-   "answerEval": -21,
+   "san": "Bg4",
+   "eval": -130,
+   "answerEval": 2,
    "p": {
-    "800": 0.049
+    "800": 0.083,
+    "1000": 0.077,
+    "1200": 0.066,
+    "1400": 0.05
    },
    "refute": [
+    "e5",
+    "Bxf3",
+    "Qxf3",
     "dxe5",
-    "dxe5",
-    "Nxe5"
+    "Qxb7",
+    "Nbd7",
+    "Nb5",
+    "O-O",
+    "Qxc7"
    ]
   }
  ],
  "rnbqk2r/ppp1ppbp/5np1/1N1p4/3P1B2/4P3/PPP2PPP/R2QKBNR b KQkq -": [
   {
    "san": "O-O",
-   "eval": -432,
-   "answerEval": -12,
+   "eval": -405,
+   "answerEval": 0,
    "p": {
     "800": 0.171,
     "1000": 0.12,
@@ -1081,8 +1234,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "c6",
-   "eval": -513,
-   "answerEval": -13,
+   "eval": -519,
+   "answerEval": 0,
    "p": {
     "800": 0.082,
     "1000": 0.059
@@ -1095,23 +1248,23 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "e5",
-   "eval": -211,
-   "answerEval": -13,
+   "eval": -335,
+   "answerEval": 0,
    "p": {
     "800": 0.078,
     "1000": 0.065,
     "1200": 0.051
    },
    "refute": [
-    "Bxe5"
+    "dxe5"
    ]
   }
  ],
  "rn2kb1r/pp2pppp/1q3n2/3p1b2/2pP1B2/2P1P3/PPQ2PPP/RN2KBNR w KQkq -": [
   {
    "san": "Qd2",
-   "eval": -91,
-   "answerEval": 503,
+   "eval": -92,
+   "answerEval": 471,
    "p": {
     "800": 0.104,
     "1000": 0.124,
@@ -1127,8 +1280,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Qa4+",
-   "eval": -211,
-   "answerEval": 556,
+   "eval": -223,
+   "answerEval": 606,
    "p": {
     "800": 0.061,
     "1000": 0.052,
@@ -1142,8 +1295,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Nf3",
-   "eval": -924,
-   "answerEval": 592,
+   "eval": -841,
+   "answerEval": 634,
    "p": {
     "800": 0.058
    },
@@ -1155,8 +1308,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rn2kbnr/pp3ppp/1q2p3/2pp1b2/3P1B2/2P1PN2/PP3PPP/RN1QKB1R w KQkq -": [
   {
    "san": "Bd3",
-   "eval": -123,
-   "answerEval": 24,
+   "eval": -122,
+   "answerEval": 22,
    "p": {
     "800": 0.055
    },
@@ -1170,8 +1323,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "r1bqkbnr/pppppppp/8/8/3n1B2/8/PPP1PPPP/RN1QKBNR w KQkq -": [
   {
    "san": "e3",
-   "eval": -182,
-   "answerEval": 414,
+   "eval": -194,
+   "answerEval": 437,
    "p": {
     "1400": 0.045,
     "1600": 0.048,
@@ -1179,16 +1332,16 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    },
    "refute": [
     "Ne6",
-    "Be5",
-    "d6"
+    "Bg3",
+    "Nf6"
    ]
   }
  ],
  "r1b1kbnr/pppp1ppp/2n5/4P3/1q3B2/5N2/PPP1PPPP/RN1QKB1R w KQkq -": [
   {
    "san": "Nbd2",
-   "eval": -480,
-   "answerEval": 176,
+   "eval": -478,
+   "answerEval": 180,
    "p": {
     "800": 0.127,
     "1000": 0.14,
@@ -1204,8 +1357,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "c3",
-   "eval": -514,
-   "answerEval": 186,
+   "eval": -534,
+   "answerEval": 179,
    "p": {
     "800": 0.114,
     "1000": 0.08,
@@ -1218,8 +1371,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "Qd2",
-   "eval": -510,
-   "answerEval": 176,
+   "eval": -451,
+   "answerEval": 172,
    "p": {
     "800": 0.086,
     "1000": 0.07,
@@ -1234,8 +1387,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "r1b1kbnr/pppp1ppp/2n5/4P3/8/5N2/PqPBPPPP/RN1QKB1R w KQkq -": [
   {
    "san": "Bc3",
-   "eval": -606,
-   "answerEval": 249,
+   "eval": -492,
+   "answerEval": 251,
    "p": {
     "800": 0.298,
     "1000": 0.232,
@@ -1253,8 +1406,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
   },
   {
    "san": "e3",
-   "eval": -427,
-   "answerEval": 261,
+   "eval": -459,
+   "answerEval": 257,
    "p": {},
    "refute": [
     "Qxa1"
@@ -1264,8 +1417,8 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "r1b1k1nr/pppp1ppp/2n5/4P3/1b6/2N2N2/PqPBPPPP/R2QKB1R w KQkq -": [
   {
    "san": "Na4",
-   "eval": -227,
-   "answerEval": 242,
+   "eval": -166,
+   "answerEval": 226,
    "p": {
     "800": 0.071,
     "1000": 0.059,
@@ -1274,16 +1427,16 @@ export const PITFALLS: Record<string, Pitfall[]> = {
    },
    "refute": [
     "Bxd2+",
-    "Kxd2",
-    "Qa3"
+    "Nxd2",
+    "Qxe5"
    ]
   }
  ],
  "r1b1kbnr/pppp1ppp/8/4P3/1n6/2N2N2/PqPBPPPP/R2QKB1R w KQkq -": [
   {
    "san": "Rb1",
-   "eval": -454,
-   "answerEval": 366,
+   "eval": -451,
+   "answerEval": 330,
    "p": {
     "800": 0.415,
     "1000": 0.372,
@@ -1303,13 +1456,13 @@ export const PITFALLS: Record<string, Pitfall[]> = {
  "rnbqk1nr/pppp1ppp/8/4P3/8/5N2/PPP1PbPP/RNBQKB1R w KQkq -": [
   {
    "san": "Kd2",
-   "eval": -120,
-   "answerEval": 547,
+   "eval": -107,
+   "answerEval": 535,
    "p": {},
    "refute": [
-    "Nc6",
+    "d6",
     "e3",
-    "Nh6"
+    "dxe5+"
    ]
   }
  ]
