@@ -39,7 +39,7 @@ export const VIEW_TITLE: Record<View, string> = {
   games: "Games",
   school: "School",
   drills: "Drills",
-  openings: "Opening training",
+  openings: "My repertoire",
   "drill-history": "Drill history",
   puzzles: "Puzzles",
   "puzzle-history": "Puzzle history",

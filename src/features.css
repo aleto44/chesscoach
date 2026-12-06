@@ -3331,3 +3331,75 @@ button.link {
   color: var(--warn);
   white-space: nowrap;
 }
+
+/* The repertoire map's sections (CourseMap): a side and first move, its game types below. */
+.course-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.course-group-title {
+  margin: 0;
+  font-size: 15px;
+}
+/* An open game type: the plan, what it turns into, and its rules with their decisions. */
+.course-type-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.course-type-sheet p {
+  margin: 0;
+  line-height: 1.45;
+}
+.course-leads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.course-lead {
+  padding: 2px 9px;
+  font-size: 12px;
+  border-radius: 999px;
+}
+.course-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.course-rule-text {
+  line-height: 1.45;
+}
+/* On the trainer's card: the game type and rule, revealed with the answer (CoursePanel GameType). */
+.course-type {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.course-type-rule {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.4;
+}
+.course-type-name {
+  font-weight: 600;
+  color: var(--accent);
+}
+.course-type details {
+  margin-top: 6px;
+}
+.course-type details summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.course-type details p {
+  margin: 4px 0 0;
+  line-height: 1.4;
+}

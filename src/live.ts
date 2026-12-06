@@ -242,7 +242,7 @@ function viewOf(rec: LiveRecord): View {
 const NAMES: Record<LiveKind, string> = {
   puzzle: "Puzzles",
   drill: "Drills",
-  opening: "Opening training",
+  opening: "My repertoire",
   endgame: "Endgame trainer",
   guess: "Guess the move",
   plan: "Find the plan",

@@ -11,7 +11,7 @@ import { timeControlLabel } from "../game/clock";
 import { go, useNav } from "../nav";
 import { refreshPuzzleDb, themeLabel, usePuzzleDb, type ThemeMastery } from "../puzzles/puzzles";
 import { rushBest as bestRush, startPuzzles, startRatedPuzzles, startRush, useParkedPuzzles } from "../puzzles/session";
-import { COURSES, counts, courseById } from "../openings/course";
+import { counts, REPERTOIRE } from "../openings/course";
 import { CourseMap } from "./CourseMap";
 import { fromLichess, POOL_LABEL, RATING_POOLS, signed, type PlayerRating } from "../rating";
 import { isLocked, opponentLabel, opponentName, useStore } from "../store";
@@ -352,7 +352,7 @@ export function useRead<T>(cmd: string, args: Record<string, unknown>, offline: 
 function SchoolMenu() {
   const drills = useDrillCounts();
   const progress = useSettings((s) => s.openingCourse);
-  const due = COURSES.reduce((n, c) => n + counts(c, progress).due, 0);
+  const due = counts(REPERTOIRE, progress).due;
   return (
     <>
       <h2 className="section-title">School</h2>
@@ -366,8 +366,8 @@ function SchoolMenu() {
         />
         <Tile
           icon="♜"
-          title="Opening training"
-          sub={`Courses: ${COURSES.map((c) => c.name).join(", ")}. The decisions that matter, taught then spaced out`}
+          title="My repertoire"
+          sub="Your openings by game type: the London as White, the King's Indian and Pirc as Black. How to spot each, its rules, spaced practice"
           badge={due ? <span className="count">{due}</span> : null}
           onClick={() => go("openings")}
         />
@@ -381,62 +381,13 @@ function SchoolMenu() {
   );
 }
 
-/** The course picked last time on the courses screen. */
-const COURSE_KEY = "cc-opening-course";
-
-function savedCourseId(): string {
-  try {
-    const id = localStorage.getItem(COURSE_KEY);
-    if (id && courseById(id)) return id;
-  } catch {
-    // Private mode: start at the first course.
-  }
-  return COURSES[0].id;
-}
-
-/** The courses: pick a side, then a course, and its map (CourseMap) below. */
+/** The repertoire: every game type of both courses on one map (CourseMap). */
 function OpeningCourses() {
-  const [id, setIdState] = useState(savedCourseId);
-  const setId = (next: string) => {
-    setIdState(next);
-    try {
-      localStorage.setItem(COURSE_KEY, next);
-    } catch {
-      // Private mode: not kept.
-    }
-  };
-  const progress = useSettings((s) => s.openingCourse);
-  const course = courseById(id) ?? COURSES[0];
-  const sides = (["white", "black"] as const).filter((c) => COURSES.some((x) => x.color === c));
-  const pickSide = (c: "white" | "black") => c !== course.color && setId(COURSES.find((x) => x.color === c)!.id);
   return (
     <>
-      <h2 className="section-title">Opening training</h2>
-      <div className="segmented opening-side">
-        {sides.map((c) => (
-          <button key={c} className={course.color === c ? "on" : ""} onClick={() => pickSide(c)}>
-            {c === "white" ? "I play White" : "I play Black"}
-          </button>
-        ))}
-      </div>
-      <div className="opening-grid">
-        {COURSES.filter((c) => c.color === course.color).map((c) => {
-          const n = counts(c, progress);
-          return (
-            <button key={c.id} className={`opening-card ${c.id === course.id ? "on" : ""}`} onClick={() => setId(c.id)}>
-              <span className="opening-card-name">{c.name}</span>
-              <span className="mode-chip">
-                {n.known} of {n.total} known{n.due ? ` · ${n.due} due` : ""}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <h2 className="section-title">My repertoire</h2>
       <section className="opening-detail">
-        <div className="opening-detail-head">
-          <h3 className="opening-detail-title">{course.name}</h3>
-        </div>
-        <CourseMap course={course} />
+        <CourseMap course={REPERTOIRE} />
       </section>
     </>
   );

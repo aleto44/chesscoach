@@ -54,7 +54,7 @@ Rules:
 
 - The left/middle column shows the **home menu** (`src/components/Home.tsx`) or the screen picked from it:
   Games (Play rated: pick a clock and get paired with a Maia near your rating, `src/game/matchmaking.ts`;
-  Choose game: every option, rated or practice), School (drills, opening training (the courses: side, then a course, then its map), the endgame trainer, guess the move, win it again, find the plan, opening leaks), Puzzles, and Profile (weaknesses, stats, rating history,
+  Choose game: every option, rated or practice), School (drills, My repertoire (the opening courses as one map of game types), the endgame trainer, guess the move, win it again, find the plan, opening leaks), Puzzles, and Profile (weaknesses, stats, rating history,
   saved games, import from chess.com and Lichess). Saved games is its own screen
   (`src/components/SavedGames.tsx`): filters by source (chess.com, Lichess, rated or practice here),
   clock, color, result, date and opponent/opening, and a games-over-time chart with wins, draws and
@@ -118,12 +118,21 @@ Rules:
   (`ROUTES`): a sound, common non-book move, the student's natural answer, then the mistake. To judge
   traps outside the app, `node scripts/trap-harness.mjs [--set london] [--detours]` writes
   `trap-preview.html` (open it at `localhost:1420/trap-preview.html`), each trap stepped through as a drill.
-- An opening can have a course (`src/openings/courses/`, listed in `index.ts`: the King's Indian and the London), shown in
-  Opening training (the `openings` screen: side, then a course, then its map,
-  `src/components/CourseMap.tsx`). The old line trainer's menu is gone (removed on purpose: courses
+- The student's openings are one repertoire, not separate openings: the London as White, the King's
+  Indian and the Pirc as Black. The data is two courses (`src/openings/courses/`, listed in `index.ts`),
+  shown together on the `openings` screen ("My repertoire") as `REPERTOIRE` (`src/openings/course.ts`,
+  every chapter of both; a run can mix them, so a decision's side comes from its position, `nodeColor`,
+  and its course from `courseOf`), drawn by `src/components/CourseMap.tsx`. A chapter is a **game
+  type**: recognized from the board, not the move order (`spot`), with one `plan`, a few `rules`
+  (the opponent's trigger, `when`, and the answer, `then`; every decision belongs to exactly one) and
+  what it turns into (`leadsTo`, by the move that does it). The map groups game types by side and first
+  move (`group`); an open card is the game type's cheat sheet. The point is recognizing which game it
+  is and when it changes, so the trainer reveals the game type and rule only with the answer (or
+  while teaching), and the first Hint names the game type and the rule's trigger, never before; there
+  is no separate recognition drill, on purpose. The old line trainer's menu is gone (removed on purpose: courses
   are the only way in); its line sets in `src/openings/training.ts` stay, because the opening book,
   the coach, the plans and the trap scripts still read them. A course teaches decisions, not lines:
-  chapters are the opponent's setups, each node a position (`path`), the course's move, what the
+  each node a position (`path`), the course's move, what the
   opponent's last move means (`recognize`), why the answer, and a `watch` move that loses. A study run
   (`src/openings/courseSession.ts`, on the opening trainer's store with `course` set, shown by
   `CoursePanel.tsx`) starts each decision at its own position: new ones are taught (card and arrow
@@ -132,10 +141,12 @@ Rules:
   (`src/openings/courseMemo.ts`, one `coach_explain` call kept in the setting `openingCourseMemos`):
   what to spot in the position (an extra Hint step, before the arrow) and a rule of thumb against the
   moves the student keeps playing, written again from another angle after three more misses. Progress is spaced like drills (`src/openings/progress.ts`, setting
-  `openingCourse`). The map puts the chapters the student meets most first
-  (`src/openings/seen.ts`: each of the last 100 real games of the course's color counts for the chapter of
-  the deepest decision it reached, matched by position), and each chapter's "seen in 12/100" opens the
-  results there and, per decision reached, how often the student played the course's move. `node scripts/check-course.mjs` checks every answer against Stockfish, and
+  `openingCourse`). The map puts the game types the student meets most first
+  ("Learn new" too), sections and cards alike (`src/openings/seen.ts`: each of the last 100 real games of
+  each color counts for the game type of the deepest decision it reached, matched by position), and
+  each card's "seen in 12/100" opens the results there and, per decision reached, how often the
+  student played the course's move. `node scripts/check-course.mjs` checks every answer against Stockfish (and that game type ids are
+  unique across courses, every decision is in one rule, every `leadsTo` exists), and
   `node scripts/find-pitfalls.mjs` (Maia + Stockfish) writes `src/openings/pitfalls.ts`; run both after
   editing a course.
 - Screens that aren't a game ask the coach one-off questions with `coach_explain` (`server/src/coach.rs` `explain`):

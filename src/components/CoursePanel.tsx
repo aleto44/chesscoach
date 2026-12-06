@@ -5,8 +5,8 @@ import { openingMove, openingStep, stopOpening, useOpening } from "../openings/s
 import { COURSE_NEXT_MS, courseHint, courseNext, courseNode, courseRetry, hintSteps, LEARN_NEXT_MS, learning, numbered, startCourse, type CourseRun } from "../openings/courseSession";
 import { memoOf, useMemoLoading, type CourseMemo } from "../openings/courseMemo";
 import { CueFrame } from "./PuzzlePanel";
-import { courseById, fenOf, pitfallShare, pitfallsOf, reviewRun, chapterOf } from "../openings/course";
-import type { CourseNode } from "../openings/courseTypes";
+import { chapterById, chapterOf, courseById, courseOf, fenOf, nodeColor, pitfallShare, pitfallsOf, reviewRun, ruleOf } from "../openings/course";
+import type { CourseChapter, CourseNode, CourseRule } from "../openings/courseTypes";
 import { dueText, KNOWN_BOX, STRUGGLE_MISSES, type Pitfall } from "../openings/progress";
 import { planShapes } from "../openings/plans";
 import { evalText } from "../openings/explain";
@@ -74,6 +74,8 @@ export function CoursePanel() {
   // Texts speak from the decision's position; numbered moves are found on the board's line.
   const ctx = { at: nodeFen, game: s.line, played: s.line };
   const chapter = chapterOf(course, node.id);
+  const rule = chapter ? ruleOf(chapter, node.id) : null;
+  const color = nodeColor(node);
   const pits = pitfallsOf(node, rating).slice(0, 3);
   const showCard = teach || answered;
   const due = reviewRun(course, progress).length;
@@ -85,11 +87,11 @@ export function CoursePanel() {
       <div className="drill-body">
         <div className="game-bar">
           <span className="game-status">
-            <strong>Opening course</strong>
-            <span className="muted"> · {course.name}</span>
+            <strong>My repertoire</strong>
+            <span className="muted"> · {(courseOf(node.id) ?? course).name}</span>
           </span>
           <span className="spacer" />
-          <button onClick={stopOpening}>‹ Course</button>
+          <button onClick={stopOpening}>‹ Repertoire</button>
         </div>
         <div className="crumbs">
           <span className="crumb">{run.over ? "Done" : `${Math.min(run.index + 1, run.items.length)} of ${run.items.length}`}</span>
@@ -100,7 +102,7 @@ export function CoursePanel() {
           frameClass="drill"
           burst={false}
           status={s.status === "off" ? "failed" : s.status === "done" && run.first !== "wrong" && !run.over ? "solved" : s.status}
-          orientation={course.color}
+          orientation={color}
           fen={s.line.fens[ply]}
           rating={null}
           after={<BoardSteps onStep={openingStep} disabled={s.line.sans.length === 0} />}
@@ -108,10 +110,10 @@ export function CoursePanel() {
           <Board
             fen={s.line.fens[ply]}
             lastMove={ply > 0 ? s.line.lastMoves[ply - 1] : undefined}
-            orientation={course.color}
+            orientation={color}
             onMove={openingMove}
             canMove={s.status === "playing" && !past && !run.over}
-            premoveColor={s.status === "playing" && !past ? course.color : undefined}
+            premoveColor={s.status === "playing" && !past ? color : undefined}
             shapes={shapes}
           />
         </CueFrame>
@@ -127,7 +129,7 @@ export function CoursePanel() {
             </div>
           ) : (
             <div className={`drill-status ${s.status === "off" ? "wrong" : s.status === "done" ? "right" : "solving"}`}>
-              <Status node={node} ctx={ctx} pathLen={pathLen} past={past} memo={memo} />
+              <Status node={node} ctx={ctx} pathLen={pathLen} past={past} memo={memo} chapter={chapter} rule={rule} />
             </div>
           )}
           {!run.over && showCard && (
@@ -136,6 +138,7 @@ export function CoursePanel() {
                 <strong>{teach && s.status === "playing" ? "New: " : ""}{node.title}</strong>
                 {node.kind === "punish" && <span className="course-kind punish">Punish</span>}
               </div>
+              {chapter && rule && <GameType chapter={chapter} rule={rule} />}
               <p className="course-recognize">
                 <SquareText text={node.recognize} {...ctx} />
               </p>
@@ -224,7 +227,23 @@ function NextButton({ run }: { run: CourseRun }) {
 }
 
 /** What's going on, in a sentence: the prompt, the verdict, or what the pitfall cost. */
-function Status({ node, ctx, pathLen, past, memo }: { node: CourseNode; ctx: { at: string; game: { fens: string[]; sans: string[] }; played: { fens: string[]; sans: string[] } }; pathLen: number; past: boolean; memo: CourseMemo | null }) {
+function Status({
+  node,
+  ctx,
+  pathLen,
+  past,
+  memo,
+  chapter,
+  rule,
+}: {
+  node: CourseNode;
+  ctx: { at: string; game: { fens: string[]; sans: string[] }; played: { fens: string[]; sans: string[] } };
+  pathLen: number;
+  past: boolean;
+  memo: CourseMemo | null;
+  chapter: CourseChapter | null;
+  rule: CourseRule | null;
+}) {
   const s = useOpening()!;
   const run = s.course!;
   const line = s.line;
@@ -310,6 +329,18 @@ function Status({ node, ctx, pathLen, past, memo }: { node: CourseNode; ctx: { a
           <SquareText text={s.message} {...ctx} />
         </span>
       )}
+      {!learning(run) && run.hints > 0 && k === 0 && chapter && (
+        <span className="opening-note">
+          <strong>Game type: </strong>
+          {chapter.name}
+          {rule && (
+            <>
+              . <strong>Rule: </strong>
+              {rule.when} → ?
+            </>
+          )}
+        </span>
+      )}
       {!learning(run) && run.hints > 0 && k === 0 && (
         <span className="opening-note">
           <strong>Think: </strong>
@@ -366,6 +397,47 @@ function MemoNote({ memo, wrong, ctx }: { memo: CourseMemo; wrong: number; ctx: 
           <SquareText text={idea.text} {...ctx} />
         </p>
       ))}
+    </div>
+  );
+}
+
+/**
+ * The game type the decision belongs to and the rule it practises, shown with the answer (or while
+ * it's taught), never before: the student is asked to spot it. The disclosure opens how to recognize
+ * it, the plan, and what it turns into.
+ */
+function GameType({ chapter, rule }: { chapter: CourseChapter; rule: CourseRule }) {
+  return (
+    <div className="course-type">
+      <p className="course-type-rule">
+        <span className="course-type-name">{chapter.name}</span>
+        <span>
+          <strong>Rule: </strong>
+          {rule.when} → {rule.then}
+        </span>
+      </p>
+      <details>
+        <summary className="small">How to spot it, the plan, what it turns into</summary>
+        <p className="small">
+          <strong>Spot it: </strong>
+          {chapter.spot}
+        </p>
+        <p className="small">
+          <strong>The plan: </strong>
+          {chapter.plan}
+        </p>
+        {chapter.leadsTo?.length ? (
+          <p className="small">
+            <strong>Turns into: </strong>
+            {chapter.leadsTo.map((t, i) => (
+              <span key={t.to}>
+                {i > 0 && "; "}
+                {t.when} → {chapterById(t.to)?.name ?? t.to}
+              </span>
+            ))}
+          </p>
+        ) : null}
+      </details>
     </div>
   );
 }

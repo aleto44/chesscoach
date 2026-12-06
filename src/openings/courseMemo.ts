@@ -10,7 +10,7 @@ import { invoke } from "../backend";
 import { saveSetting, settingRating, useSettings } from "../settings";
 import { START_RATING } from "../rating";
 import { canExplain, compareMoves, evalText, parseIdeas, pieceList } from "./explain";
-import { chapterOf, fenOf, pitfallsOf } from "./course";
+import { chapterOf, fenOf, pitfallsOf, ruleOf } from "./course";
 import type { Course, CourseNode } from "./courseTypes";
 import { progressOf, STRUGGLE_MISSES } from "./progress";
 import type { PlanIdea } from "./plans";
@@ -55,6 +55,7 @@ async function memoPrompt(course: Course, node: CourseNode): Promise<string> {
   const fen = fenOf(node);
   const p = progressOf(node.id)!;
   const chapter = chapterOf(course, node.id);
+  const rule = chapter ? ruleOf(chapter, node.id) : null;
   const path = node.path.split(" ");
   const rating = settingRating(useSettings.getState(), "rapid") ?? START_RATING;
   const misses = [...new Set(p.misses ?? [])].slice(-3);
@@ -82,7 +83,8 @@ async function memoPrompt(course: Course, node: CourseNode): Promise<string> {
     `A club player is studying the ${course.name} as ${course.color} in an opening course: each decision is a position and the one move the course plays there.`,
     `They keep getting one decision wrong (${p.wrong} misses, ${p.right} right). Help them see what to look for, so the move comes to mind next time.`,
     "",
-    `Chapter: ${chapter?.name ?? ""}. ${chapter?.blurb ?? ""}`,
+    `Game type: ${chapter?.name ?? ""}. How to spot it: ${chapter?.spot ?? ""} Plan: ${chapter?.plan ?? ""}`,
+    ...(rule ? [`The rule this decision practises: ${rule.when} → ${rule.then}`] : []),
     `Decision: "${node.title}". Moves: ${numbered(path)}`,
     `Position (FEN, ${course.color} to move): ${fen}`,
     `Pieces: ${pieceList(fen)}`,

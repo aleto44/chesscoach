@@ -214,7 +214,7 @@ function findLeaks(w: Weakness): Leak[] {
             { label: "Puzzles: Endgame", run: () => startPuzzles({ theme: "endgame", opening: null }), session: true },
           ]
         : worst.phase === "opening"
-          ? [{ label: "Opening training", run: () => go("openings") }]
+          ? [{ label: "My repertoire", run: () => go("openings") }]
           : [{ label: "Puzzles: Middlegame", run: () => startPuzzles({ theme: "middlegame", opening: null }), session: true }];
     leaks.push({
       key: `phase-${worst.phase}`,
@@ -234,7 +234,7 @@ function findLeaks(w: Weakness): Leak[] {
       detail: `You've lost ${o.losses} of your ${o.games} games in it (won ${o.wins}${o.draws ? `, drew ${o.draws}` : ""}).`,
       stat: `${o.wins}–${o.draws}–${o.losses} (won–drawn–lost)`,
       weight: (o.games / games) * (1 - o.points / o.games),
-      actions: [{ label: "Opening training", run: () => go("openings") }],
+      actions: [{ label: "My repertoire", run: () => go("openings") }],
     });
   }
   return leaks.sort((a, b) => b.weight - a.weight);

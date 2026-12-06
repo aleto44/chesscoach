@@ -36,11 +36,39 @@ export interface CourseNode {
   cont?: string;
 }
 
+/**
+ * A rule of a game type: what the opponent does (the trigger) and the answer. Every decision belongs
+ * to exactly one rule of its chapter, so a card can always say which rule it practises: the student
+ * learns a handful of rules, not dozens of lines. Rules speak in general, not from one position.
+ */
+export interface CourseRule {
+  id: string;
+  /** The trigger: "White pushes e5", "Bc4". */
+  when: string;
+  /** The answer, in a sentence. */
+  then: string;
+  /** The decisions that practise it (ids, in the chapter's order). */
+  nodes: string[];
+}
+
+/**
+ * A chapter is a game type: a kind of game with one plan, recognized from the board, not from the
+ * move order (a Pirc is e4 and d4 with the c-pawn at home, however it got there). The repertoire
+ * map groups them by `group` ("As Black against 1.e4"); the trainer shows the game type and the
+ * rule once a decision is answered or hinted, never before.
+ */
 export interface CourseChapter {
   id: string;
   name: string;
-  /** What the setup is and how to spot it, in a sentence or two. */
-  blurb: string;
+  /** The repertoire map's section: "As White: the London", "As Black against 1.e4"... */
+  group: string;
+  /** How to recognize it on the board: what makes the game this type. */
+  spot: string;
+  /** The plan, in a sentence or two. */
+  plan: string;
+  rules: CourseRule[];
+  /** What it turns into, and the move that does it: `to` is another chapter's id (in either course). */
+  leadsTo?: { when: string; to: string }[];
   nodes: CourseNode[];
 }
 

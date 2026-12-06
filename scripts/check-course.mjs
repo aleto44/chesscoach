@@ -75,6 +75,25 @@ const fail = (where, what) => (console.error(`${where}: ${what}`), bad++);
 const ids = new Set();
 let nodes = 0;
 
+// Game types: ids unique across the courses (they're one repertoire), every decision in exactly one
+// rule of its chapter, and every "turns into" pointing at a game type that exists.
+const chapterIds = new Set();
+const allChapterIds = new Set(ALL.flatMap((c) => c.chapters.map((ch) => ch.id)));
+for (const course of COURSES)
+  for (const chapter of course.chapters) {
+    const where = `${course.id}/${chapter.id}`;
+    if (chapterIds.has(chapter.id)) fail(where, "duplicate game type id");
+    chapterIds.add(chapter.id);
+    if (!chapter.spot || !chapter.plan) fail(where, "no spot or plan");
+    const inRules = chapter.rules.flatMap((r) => r.nodes);
+    for (const n of chapter.nodes) {
+      const k = inRules.filter((id) => id === n.id).length;
+      if (k !== 1) fail(`${where}/${n.id}`, k ? `in ${k} rules` : "in no rule");
+    }
+    for (const id of inRules) if (!chapter.nodes.some((n) => n.id === id)) fail(where, `rule names ${id}, not a decision of this game type`);
+    for (const t of chapter.leadsTo ?? []) if (!allChapterIds.has(t.to)) fail(where, `turns into ${t.to}, which doesn't exist`);
+  }
+
 for (const course of COURSES) {
   const side = course.color === "white" ? "w" : "b";
   for (const chapter of course.chapters)

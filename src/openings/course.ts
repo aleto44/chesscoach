@@ -1,7 +1,7 @@
 // The opening courses at runtime: their decisions, where each one stands for the student, and the
 // pitfalls a player of the student's rating falls into there (pitfalls.ts).
 import { Chess } from "chess.js";
-import type { Course, CourseChapter, CourseNode } from "./courseTypes";
+import type { Course, CourseChapter, CourseNode, CourseRule } from "./courseTypes";
 import { COURSES as ALL } from "./courses";
 import { PITFALLS } from "./pitfalls";
 import { isDue, masteryOf, type Mastery, type NodeProgress, type Pitfall } from "./progress";
@@ -9,9 +9,36 @@ import { positionKey } from "./blunders";
 
 export const COURSES: Course[] = ALL;
 
+/**
+ * The whole repertoire as one course, for the map's study buttons (review, learn, test out, don't
+ * get caught across everything): every game type of both courses. Its `color` means nothing; a
+ * decision's side comes from its position (nodeColor), and its own course from courseOf.
+ */
+export const REPERTOIRE: Course = {
+  id: "repertoire",
+  setId: "",
+  name: "My repertoire",
+  color: "white",
+  intro:
+    "Your openings as the kinds of game they turn into. Each card is a game type: how to spot it, the plan, and a few rules (what the opponent does, and your answer). Each dot is a decision that practises a rule. New ones are taught, then asked from memory, and they come back spaced out until they stick.",
+  chapters: ALL.flatMap((c) => c.chapters),
+};
+
 /** The course of a training set (training.ts), if it has one. */
 export const courseForSet = (setId: string) => COURSES.find((c) => c.setId === setId) ?? null;
-export const courseById = (id: string) => COURSES.find((c) => c.id === id) ?? null;
+export const courseById = (id: string) => (id === REPERTOIRE.id ? REPERTOIRE : (COURSES.find((c) => c.id === id) ?? null));
+
+/** The course a decision belongs to (its side, its opening). */
+export const courseOf = (nodeId: string): Course | null => COURSES.find((c) => c.chapters.some((ch) => ch.nodes.some((n) => n.id === nodeId))) ?? null;
+
+/** The side the student plays at a decision: whoever is to move after its path. */
+export const nodeColor = (node: CourseNode): "white" | "black" => (node.path.split(" ").length % 2 === 0 ? "white" : "black");
+
+/** A game type by id, in either course (leadsTo points across them). */
+export const chapterById = (id: string): CourseChapter | null => REPERTOIRE.chapters.find((ch) => ch.id === id) ?? null;
+
+/** The rule a decision practises. */
+export const ruleOf = (chapter: CourseChapter, nodeId: string): CourseRule | null => chapter.rules.find((r) => r.nodes.includes(nodeId)) ?? null;
 
 export const nodesOf = (course: Course) => course.chapters.flatMap((ch) => ch.nodes);
 

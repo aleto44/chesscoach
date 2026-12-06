@@ -9,7 +9,7 @@ import type { Key } from "chessground/types";
 import { Chess } from "chess.js";
 import { buildLine, emptyLine, playAt, type Line } from "../chess/line";
 import { useOpening } from "./session";
-import { courseById, fenOf, nodeById, pitfallFor, pitfallShare, type StudyItem } from "./course";
+import { courseById, courseOf, fenOf, nodeById, nodeColor, pitfallFor, pitfallShare, type StudyItem } from "./course";
 import type { CourseNode } from "./courseTypes";
 import { grade, markLearned, testOut, type Pitfall } from "./progress";
 import { CLOSE, compareMoves } from "./explain";
@@ -91,8 +91,9 @@ export function startCourse(courseId: string, items: StudyItem[]) {
 
 /** Puts the run's current decision on the board (`keep`: as already answered, when it's put back after a reload). */
 function load(run: CourseRun, keep = false) {
-  const course = courseById(run.courseId)!;
   const node = courseNode(run)!;
+  // A repertoire run mixes both courses: the decision's own course has its opening and its side.
+  const course = courseOf(node.id) ?? courseById(run.courseId)!;
   const built = buildLine(emptyLine().startFen, pathOf(node));
   const line = "line" in built ? built.line : emptyLine();
   const target: TrainingLine = { eco: "", name: node.title, moves: [...pathOf(node), ...movesOf(node)], weight: 1, start: line.sans.length };
@@ -204,7 +205,7 @@ export async function courseMove(from: Key, to: Key, promotion?: string) {
   set({ line, status: "thinking", message: "", shapes: [] });
   let evals: { played: number; answer: number } | null = null;
   try {
-    const e = await compareMoves(fen, played.san, expected, useCourseColor());
+    const e = await compareMoves(fen, played.san, expected, nodeColor(node));
     evals = { played: e.played, answer: e.book };
   } catch (e) {
     console.error("course move check failed", e);
@@ -214,8 +215,6 @@ export async function courseMove(from: Key, to: Key, promotion?: string) {
   if (!evals || evals.answer - evals.played <= CLOSE) return finish(line, "hinted", played.san);
   miss(line, fen, expected, played.san, evals);
 }
-
-const useCourseColor = () => courseById(runOf()!.courseId)!.color;
 
 /** The expected move: on to the opponent's next move of the point, or the decision is done. */
 function onTrack(node: CourseNode, line: Line) {
@@ -250,7 +249,10 @@ function settle(result: "right" | "hinted" | "wrong", played?: string) {
   if (probe && result === "right") testOut(id);
   else grade(id, result, played);
   // Another miss may be the one that calls for the coach's closer look: written while the student reads the card.
-  if (result === "wrong") void ensureMemo(courseById(run.courseId)!, courseNode(run)!);
+  if (result === "wrong") {
+    const node = courseNode(run)!;
+    void ensureMemo(courseOf(node.id) ?? courseById(run.courseId)!, node);
+  }
   const tally = { right: run.tally.right + (result === "wrong" ? 0 : 1), wrong: run.tally.wrong + (result === "wrong" ? 1 : 0) };
   // A miss comes back at the end of the run, once.
   // A test-out that needed a hint comes back too: it isn't known yet.
@@ -282,7 +284,7 @@ function finish(line: Line, result: "right" | "hinted" | "wrong", other: string 
 /** The square of the student's latest move, if the latest move on the line is theirs. */
 function studentMoved(line: Line): Key | null {
   const ply = line.sans.length;
-  const color = courseById(runOf()!.courseId)!.color;
+  const color = nodeColor(courseNode(runOf()!)!);
   const moverWhite = ply % 2 === 1;
   return ply > 0 && moverWhite === (color === "white") ? line.lastMoves[ply - 1][1] : null;
 }

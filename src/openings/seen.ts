@@ -1,5 +1,5 @@
-// How often each course chapter comes up in the student's real games, so the map can put the setups
-// they actually meet first. A game counts for the chapter of the deepest course decision it reached
+// How often each game type (course chapter) comes up in the student's real games, so the map can put
+// the ones they actually meet first. A game counts for the chapter of the deepest decision it reached
 // (transpositions count: positions are matched, not move orders), and every decision it reached
 // records whether the student played the course's move there.
 // Only chess.js at runtime, so scripts can load it as well as the app.
@@ -16,7 +16,7 @@ function fenOf(node: CourseNode): string {
   return chess.fen();
 }
 
-/** Only the latest games of the course's color count: what the student meets now. */
+/** Only the latest games of each color count: what the student meets now. */
 export const RECENT = 100;
 /** Course decisions are all in the first moves; deeper positions can't match. */
 export const SEEN_PLIES = 40;
@@ -37,14 +37,19 @@ export interface ChapterSeen {
   last: string | null;
 }
 
+type Color = "white" | "black";
+
 export interface CourseSeen {
-  /** Games of the course's color looked at. */
-  total: number;
+  /** Games looked at, per color. */
+  totals: Record<Color, number>;
   chapters: Record<string, ChapterSeen>;
   nodes: Record<string, NodeSeen>;
-  /** Games that never reached a decision of the course, by opening name. */
-  uncovered: { games: number; openings: [string, number][] };
+  /** Games that never reached one of the course's decisions, by opening name, per color. */
+  uncovered: Record<Color, { games: number; openings: [string, number][] }>;
 }
+
+/** The side a game type is played from: whoever is to move at its decisions. */
+export const chapterColor = (ch: { nodes: CourseNode[] }): Color => (ch.nodes[0]?.path.split(" ").length % 2 === 0 ? "white" : "black");
 
 const bare = (san: string) => san.replace(/[+#?!]/g, "");
 
@@ -59,11 +64,14 @@ export function courseSeen(course: Course, all: TrainingGame[]): CourseSeen {
       at.set(key, list);
     }
 
-  const games = all.filter((g) => g.color === course.color).slice(0, RECENT);
+  // Positions carry the side to move, so a game only ever matches decisions of its own color.
+  const colors: Color[] = ["white", "black"];
+  const byColor = Object.fromEntries(colors.map((c) => [c, all.filter((g) => g.color === c).slice(0, RECENT)])) as Record<Color, TrainingGame[]>;
+  const games = [...byColor.white, ...byColor.black];
   const chapters: Record<string, ChapterSeen> = {};
   const nodes: Record<string, NodeSeen> = {};
-  const uncovered = new Map<string, number>();
-  let uncoveredGames = 0;
+  const uncovered = { white: new Map<string, number>(), black: new Map<string, number>() };
+  const uncoveredGames = { white: 0, black: 0 };
   for (const g of games) {
     let deepest: { chapter: string; depth: number } | null = null;
     const counted = new Set<string>();
@@ -79,9 +87,9 @@ export function courseSeen(course: Course, all: TrainingGame[]): CourseSeen {
       }
     }
     if (!deepest) {
-      uncoveredGames++;
+      uncoveredGames[g.color]++;
       const name = g.openingName ?? "Unnamed opening";
-      uncovered.set(name, (uncovered.get(name) ?? 0) + 1);
+      uncovered[g.color].set(name, (uncovered[g.color].get(name) ?? 0) + 1);
       continue;
     }
     const c = (chapters[deepest.chapter] ??= { games: 0, won: 0, drawn: 0, lost: 0, last: null });
@@ -92,10 +100,11 @@ export function courseSeen(course: Course, all: TrainingGame[]): CourseSeen {
     else c.lost++;
     if (!c.last || g.date > c.last) c.last = g.date;
   }
+  const list = (c: Color) => ({ games: uncoveredGames[c], openings: [...uncovered[c]].sort((a, b) => b[1] - a[1]) });
   return {
-    total: games.length,
+    totals: { white: byColor.white.length, black: byColor.black.length },
     chapters,
     nodes,
-    uncovered: { games: uncoveredGames, openings: [...uncovered].sort((a, b) => b[1] - a[1]) },
+    uncovered: { white: list("white"), black: list("black") },
   };
 }
