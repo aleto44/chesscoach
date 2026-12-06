@@ -36,6 +36,8 @@ export default defineConfig(() => ({
   // Chessground is patched in place (patches/, patch-package). Vite's pre-bundled copy wouldn't
   // see a new patch, so serve it from node_modules as is; it's plain ES modules already.
   optimizeDeps: { exclude: ["chessground"] },
+  // Maia's worker (src/engine/maiaWorker.ts) imports onnxruntime, which loads more code on demand.
+  worker: { format: "es" as const },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

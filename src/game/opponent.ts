@@ -28,17 +28,17 @@ const MOVETIME_MS = 600;
 /** How long a reply takes, picked at random each move (thinking time included). */
 const THINK_MS = { min: 1000, max: 3000 };
 /**
- * Maia runs on the main thread and blocks it for a few hundred milliseconds on a phone, which
- * would freeze the student's move halfway through its slide (Board animates for 180ms). The reply
- * isn't due for a second anyway, so let the animation finish first.
+ * The reply isn't due for a second anyway, so the engine starts after the student's move has
+ * finished its slide (Board animates for 180ms) rather than competing with it.
  */
 const ANIMATION_GAP_MS = 220;
 let thinkingOn: string | null = null;
 
 let preloadTimer: number | undefined;
 /**
- * Setting Maia up takes the phone a few seconds and briefly blocks it, so on launch it waits
- * until the screen is up rather than competing with it. The first move doesn't wait for this.
+ * Setting Maia up takes the phone a few seconds (in its worker, so the page stays live), so on
+ * launch it waits until the screen is up rather than competing with it for the network and CPU.
+ * The first move doesn't wait for this.
  */
 function preloadSoon() {
   if (preloadTimer !== undefined) return;

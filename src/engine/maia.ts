@@ -1,45 +1,69 @@
 // Maia-3 (github.com/CSSLab/maia3): a network trained on Lichess games to predict the move a player
 // of a given rating would make. No search, so it plays like a person: sound habits, human blunders.
-import { Chess } from "chess.js";
-import { policyFrom, tokens } from "./maiaInput";
-import * as ort from "onnxruntime-web/wasm";
-import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
+// The model runs in a worker (maiaWorker.ts) so loading it and thinking never freeze the board.
 import { toLichess } from "../rating";
-
-ort.env.wasm.wasmPaths = { wasm: wasmUrl };
-// Threads need cross-origin isolation, which the app doesn't have.
-ort.env.wasm.numThreads = 1;
+import { touchNote } from "../touchLog";
+import type { MaiaReply, MaiaRequest } from "./maiaWorker";
 
 /** Sampling leaves out the unlikeliest moves that make up the last 5% of the probability. */
 const TOP_P = 0.95;
 
-let session: Promise<ort.InferenceSession> | null = null;
-const getSession = () =>
-  (session ??= ort.InferenceSession.create("/maia3/maia3.onnx").catch((e) => {
-    session = null;
-    throw e;
-  }));
+/** To the console, and to the touch log (`?touchlog`) so a phone shows it. */
+const note = (s: string) => {
+  console.info(`[maia] ${s}`);
+  touchNote(`MAIA ${s}`);
+};
 
+let worker: Worker | null = null;
+let nextId = 1;
+const waiting = new Map<number, { resolve: (r: MaiaReply & { ok: true }) => void; reject: (e: Error) => void }>();
+
+/** A request without its id (Omit spread over each kind). */
+type Request = MaiaRequest extends infer R ? (R extends MaiaRequest ? Omit<R, "id"> : never) : never;
+
+function call(req: Request): Promise<MaiaReply & { ok: true }> {
+  if (!worker) {
+    worker = new Worker(new URL("./maiaWorker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (e: MessageEvent<MaiaReply>) => {
+      const w = waiting.get(e.data.id);
+      waiting.delete(e.data.id);
+      if (!w) return;
+      if (e.data.ok) w.resolve(e.data);
+      else w.reject(new Error(e.data.error));
+    };
+    // A worker that failed to start (or crashed) answers nothing: fail what waits, start fresh next time.
+    worker.onerror = (e) => {
+      note(`worker error: ${e.message}`);
+      worker?.terminate();
+      worker = null;
+      for (const w of waiting.values()) w.reject(new Error(`Maia worker: ${e.message}`));
+      waiting.clear();
+    };
+  }
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    waiting.set(id, { resolve, reject });
+    worker!.postMessage({ ...req, id } as MaiaRequest);
+  });
+}
+
+let loaded: Promise<boolean> | null = null;
 /** Starts loading the model so the first move isn't slow. */
-export const preloadMaia = () => getSession().then(() => true, () => false);
+export const preloadMaia = () =>
+  (loaded ??= call({ kind: "load" }).then(
+    (r) => (note(`model loaded in worker (${r.ms} ms)`), true),
+    (e) => (note(`load failed: ${e}`), (loaded = null), false),
+  ));
 
 /**
  * How likely a player of this chess.com-scale rating is to play each legal move, likeliest first
  * (UCI, probabilities summing to 1).
  */
 export async function maiaPolicy(fen: string, rating: number): Promise<{ uci: string; p: number }[]> {
-  const chess = new Chess(fen);
-  const legal = chess.moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ""));
-  if (!legal.length) return [];
-  const flip = chess.turn() === "b";
-
-  const elo = new Float32Array([toLichess(Math.max(400, Math.min(2500, rating)))]);
-  const out = await (await getSession()).run({
-    tokens: new ort.Tensor("float32", tokens(chess), [1, 64, 12]),
-    elo_self: new ort.Tensor("float32", elo, [1]),
-    elo_oppo: new ort.Tensor("float32", elo, [1]),
-  });
-  return policyFrom(out.logits_move.data as Float32Array, legal, flip);
+  const elo = toLichess(Math.max(400, Math.min(2500, rating)));
+  const r = await call({ kind: "policy", fen, elo });
+  note(`move in ${r.ms} ms (worker, includes loading if first)`);
+  return r.policy ?? [];
 }
 
 /** A move a player of this chess.com-scale rating might play, in UCI. Samples, so it varies. */

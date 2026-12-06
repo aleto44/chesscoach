@@ -58,6 +58,13 @@ export function initTouchLog() {
   window.addEventListener("error", (e) => log(`ERROR ${e.message} @${e.filename}:${e.lineno}`));
   window.addEventListener("unhandledrejection", (e) => log(`REJECTED ${String(e.reason)}`));
   document.addEventListener("visibilitychange", () => log(`visibility ${document.visibilityState}`));
+  // Main-thread stalls: a 50ms tick that arrives late means the page was frozen that long.
+  let tick = performance.now();
+  window.setInterval(() => {
+    const now = performance.now();
+    if (now - tick > 200 && document.visibilityState === "visible") log(`FREEZE ${Math.round(now - tick - 50)} ms`);
+    tick = now;
+  }, 50);
 
   const where = (el: EventTarget | null) => {
     const e = el as HTMLElement | null;
