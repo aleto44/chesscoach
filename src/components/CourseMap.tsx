@@ -1,15 +1,18 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Course, CourseChapter } from "../openings/courseTypes";
 import { chapterRun, counts, dangerRun, isDanger, LEARN_BATCH, learnRun, reviewRun, testOutRun } from "../openings/course";
 import { dueText, isDue, KNOWN_BOX, masteryOf, stageText } from "../openings/progress";
 import { startCourse } from "../openings/courseSession";
 import { settingRating, useSettings } from "../settings";
 import { START_RATING } from "../rating";
+import { useFromGames } from "../training/games";
+import { courseSeen, SEEN_PLIES, type CourseSeen } from "../openings/seen";
 
 /**
  * An opening course as a map: White's setups one card each, every decision a dot coloured by how
  * well the student knows it, and the ways to study: what's due, the next new ones, or only the
- * decisions with a pitfall to get caught by.
+ * decisions with a pitfall to get caught by. Once the student's real games are loaded, the setups
+ * they meet most come first, each with how often (openings/seen.ts).
  */
 export function CourseMap({ course }: { course: Course }) {
   const progress = useSettings((s) => s.openingCourse);
@@ -19,6 +22,12 @@ export function CourseMap({ course }: { course: Course }) {
   const fresh = learnRun(course, progress);
   const danger = course.chapters.flatMap((ch) => ch.nodes).filter((n) => isDanger(n, rating)).length;
   const [open, setOpen] = useState<string | null>(null);
+  // The games load once; the numbers follow whichever course is shown (switching keeps this component).
+  const { data: games } = useFromGames({ realOnly: true, maxPly: SEEN_PLIES, limit: 300 }, (g) => g);
+  const seen = useMemo(() => (games ? courseSeen(course, games) : null), [games, course]);
+  const count = (id: string) => seen?.chapters[id]?.games ?? 0;
+  // Most seen first; the written order breaks ties (sort is stable).
+  const chapters = seen?.total ? [...course.chapters].sort((a, b) => count(b.id) - count(a.id)) : course.chapters;
 
   return (
     <div className="course-map">
@@ -56,17 +65,45 @@ export function CourseMap({ course }: { course: Course }) {
           ⚠ Don't get caught ({danger})
         </button>
       </div>
+      {seen?.total ? (
+        <p className="muted small course-seen-note">
+          Sorted by how often each setup came up in your last {seen.total} real games as {course.color === "white" ? "White" : "Black"}. The count on each chapter opens
+          the details.
+        </p>
+      ) : null}
       <div className="course-chapters">
-        {course.chapters.map((ch) => (
-          <ChapterCard key={ch.id} course={course} chapter={ch} open={open === ch.id} onToggle={() => setOpen(open === ch.id ? null : ch.id)} rating={rating} />
+        {chapters.map((ch) => (
+          <ChapterCard key={ch.id} course={course} chapter={ch} open={open === ch.id} onToggle={() => setOpen(open === ch.id ? null : ch.id)} rating={rating} seen={seen} />
         ))}
       </div>
+      {seen?.uncovered.games ? (
+        <p className="muted small course-seen-note">
+          {seen.uncovered.games} of those games never reached one of the course's decisions:{" "}
+          {seen.uncovered.openings.map(([name, n]) => `${name} (${n})`).join(", ")}.
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function ChapterCard({ course, chapter, open, onToggle, rating }: { course: Course; chapter: CourseChapter; open: boolean; onToggle: () => void; rating: number }) {
+function ChapterCard({
+  course,
+  chapter,
+  open,
+  onToggle,
+  rating,
+  seen,
+}: {
+  course: Course;
+  chapter: CourseChapter;
+  open: boolean;
+  onToggle: () => void;
+  rating: number;
+  seen: CourseSeen | null;
+}) {
   const progress = useSettings((s) => s.openingCourse);
+  const [stats, setStats] = useState(false);
+  const games = seen?.chapters[chapter.id]?.games ?? 0;
   const known = chapter.nodes.filter((n) => masteryOf(progress[n.id]) === "known").length;
   const fresh = chapter.nodes.filter((n) => !progress[n.id]).length;
   const learning = chapter.nodes.filter((n) => masteryOf(progress[n.id]) === "learning");
@@ -80,6 +117,17 @@ function ChapterCard({ course, chapter, open, onToggle, rating }: { course: Cour
           {known}/{chapter.nodes.length} known
         </span>
       </button>
+      {seen?.total ? (
+        <button
+          className={`course-seen ${games ? "" : "none"} ${stats ? "on" : ""}`}
+          onClick={() => setStats(!stats)}
+          aria-expanded={stats}
+          title="How often this came up in your real games"
+        >
+          {games ? `seen in ${games}/${seen.total}` : "not seen"}
+        </button>
+      ) : null}
+      {stats && seen && <SeenStats chapter={chapter} seen={seen} color={course.color} />}
       {soonest && (
         <span className="muted small">
           {learning.length} learning · next review {dueText(soonest)}
@@ -126,5 +174,42 @@ function ChapterCard({ course, chapter, open, onToggle, rating }: { course: Cour
         </ol>
       )}
     </section>
+  );
+}
+
+/** A chapter's numbers from the student's real games: how often, how it went, and each decision reached. */
+function SeenStats({ chapter, seen, color }: { chapter: CourseChapter; seen: CourseSeen; color: "white" | "black" }) {
+  const c = seen.chapters[chapter.id];
+  const reached = chapter.nodes.filter((n) => seen.nodes[n.id]?.reached);
+  const pct = c ? Math.round((100 * c.games) / seen.total) : 0;
+  return (
+    <div className="course-seen-stats small">
+      {c ? (
+        <p>
+          Seen in {c.games} of your last {seen.total} real games as {color === "white" ? "White" : "Black"} ({pct}%): won {c.won}, drew {c.drawn}, lost {c.lost}. Last on{" "}
+          {new Date(c.last + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}.
+        </p>
+      ) : (
+        <p>None of your last {seen.total} real games as {color === "white" ? "White" : "Black"} ended up here.</p>
+      )}
+      {reached.length > 0 && (
+        <>
+          <p className="muted">Its decisions in your games (a game that went on to another chapter counts here too):</p>
+          <ul>
+            {reached.map((n) => {
+              const s = seen.nodes[n.id];
+              return (
+                <li key={n.id}>
+                  <span>{n.title}</span>
+                  <span className={s.played === s.reached ? "muted" : "course-seen-miss"}>
+                    course move {s.played}/{s.reached}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }

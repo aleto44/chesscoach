@@ -132,7 +132,10 @@ Rules:
   (`src/openings/courseMemo.ts`, one `coach_explain` call kept in the setting `openingCourseMemos`):
   what to spot in the position (an extra Hint step, before the arrow) and a rule of thumb against the
   moves the student keeps playing, written again from another angle after three more misses. Progress is spaced like drills (`src/openings/progress.ts`, setting
-  `openingCourse`). `node scripts/check-course.mjs` checks every answer against Stockfish, and
+  `openingCourse`). The map puts the chapters the student meets most first
+  (`src/openings/seen.ts`: each of the last 100 real games of the course's color counts for the chapter of
+  the deepest decision it reached, matched by position), and each chapter's "seen in 12/100" opens the
+  results there and, per decision reached, how often the student played the course's move. `node scripts/check-course.mjs` checks every answer against Stockfish, and
   `node scripts/find-pitfalls.mjs` (Maia + Stockfish) writes `src/openings/pitfalls.ts`; run both after
   editing a course.
 - Screens that aren't a game ask the coach one-off questions with `coach_explain` (`server/src/coach.rs` `explain`):
