@@ -22,6 +22,7 @@ export type View =
   | "profile"
   | "weaknesses"
   | "ratings"
+  | "stats"
   | "saved-games"
   | "endgames"
   | "guess"
@@ -45,6 +46,7 @@ export const VIEW_TITLE: Record<View, string> = {
   profile: "Profile",
   weaknesses: "Weaknesses",
   ratings: "Rating history",
+  stats: "Stats",
   "saved-games": "Saved games",
   endgames: "Endgame trainer",
   guess: "Guess the move",
@@ -69,6 +71,7 @@ const PARENT: Partial<Record<View, View>> = {
   profile: "home",
   weaknesses: "profile",
   ratings: "profile",
+  stats: "profile",
   "saved-games": "profile",
   endgames: "school",
   guess: "school",
@@ -97,14 +100,14 @@ function savedView(): View {
 
 /**
  * The board's back button returns to the menu that opened it: Games, Utility's analysis board, or
- * the saved games screen.
+ * the saved games or stats screen.
  */
-type BoardFrom = "games" | "utility" | "saved-games";
+type BoardFrom = "games" | "utility" | "saved-games" | "stats";
 const BOARD_FROM_KEY = "cc-board-from";
 function savedBoardFrom(): BoardFrom {
   try {
     const v = localStorage.getItem(BOARD_FROM_KEY);
-    if (v === "utility" || v === "saved-games") return v;
+    if (v === "utility" || v === "saved-games" || v === "stats") return v;
     // Saved games used to be a popup on Profile.
     if (v === "profile") return "saved-games";
   } catch {

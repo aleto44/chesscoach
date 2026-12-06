@@ -201,3 +201,28 @@ export function gameReport(line: Line, annotations: (MoveAnnotation | null)[], a
   };
   return { white: side("white"), black: side("black"), winPercents };
 }
+
+/**
+ * One side's accuracy, overall and per phase, from a game's stored evals alone (the Stats screen,
+ * `analysis/stats.ts`), the same way `gameReport` scores it. `evals`: the start position's eval
+ * then each ply's, White's view; `moves`: one per ply, null for the other side's.
+ */
+export function sideAccuracy(
+  evals: number[],
+  moves: ({ best: boolean; phase: Phase } | null)[],
+  color: Color,
+): { accuracy: number | null; phases: Record<Phase, number | null> } {
+  const weights = volatility(evals.map(win));
+  const all: { acc: number; weight: number }[] = [];
+  const byPhase: Record<Phase, typeof all> = { opening: [], middlegame: [], endgame: [] };
+  moves.forEach((m, i) => {
+    if (!m) return;
+    const item = { acc: moveAccuracy(m.best ? 0 : winDrop(evals[i], evals[i + 1], color)), weight: weights[i] ?? 1 };
+    all.push(item);
+    byPhase[m.phase].push(item);
+  });
+  return {
+    accuracy: aggregate(all),
+    phases: { opening: aggregate(byPhase.opening), middlegame: aggregate(byPhase.middlegame), endgame: aggregate(byPhase.endgame) },
+  };
+}

@@ -1935,7 +1935,7 @@ button.link {
 }
 .barrow {
   display: grid;
-  grid-template-columns: minmax(110px, 34%) 1fr 48px;
+  grid-template-columns: minmax(110px, 34%) 1fr 68px;
   align-items: center;
   gap: 12px;
   padding: 6px 8px;
@@ -1998,6 +1998,7 @@ button.link {
 }
 .barrow-value {
   font-weight: 700;
+  white-space: nowrap;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -3218,4 +3219,72 @@ button.link {
 .rush-tile.on,
 .rush-tile.on:not(:disabled):hover {
   border-color: var(--accent);
+}
+
+/* Profile → Stats (components/Stats.tsx): progress cards with a sparkline, result groups, best games. */
+.progress-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.progress-card {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.progress-head {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.progress-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 2px 0;
+}
+.progress-value strong {
+  font-size: 22px;
+}
+.progress-change {
+  font-size: 12px;
+}
+.progress-card.better .progress-change {
+  color: var(--accent);
+}
+.progress-card.worse .progress-change {
+  color: var(--error);
+}
+.progress-spark {
+  display: block;
+  width: 100%;
+  height: 30px;
+}
+.progress-spark path {
+  fill: none;
+  stroke: var(--series-1);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.trend-verdict .good strong {
+  color: var(--accent);
+}
+.trend-verdict .bad strong {
+  color: var(--error);
+}
+.stats-group {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+.best-game {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  margin-top: 4px;
 }

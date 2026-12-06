@@ -19,6 +19,7 @@ import { NewGameDialog, PlayRatedDialog, usePoolRating } from "./GameDialogs";
 import { ModeBadge } from "./ModeBadge";
 import { ProfileMenu, RatingHistory, Weaknesses } from "./Profile";
 import { SavedGames } from "./SavedGames";
+import { Stats } from "./Stats";
 import { EndgameMenu } from "./Endgames";
 import { GuessMenu } from "./Guess";
 import { WinAgainMenu } from "./WinAgain";
@@ -59,6 +60,7 @@ export function Home() {
         {view === "profile" && <ProfileMenu />}
         {view === "weaknesses" && <Weaknesses />}
         {view === "ratings" && <RatingHistory />}
+        {view === "stats" && <Stats />}
         {view === "saved-games" && <SavedGames />}
         {view === "endgames" && <EndgameMenu />}
         {view === "guess" && <GuessMenu />}

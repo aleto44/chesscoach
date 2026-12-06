@@ -397,6 +397,9 @@ pub(crate) fn weakness(conn: &rusqlite::Connection, source: &str, last: i64) -> 
         &format!(
             "SELECT g.student_color AS color, count(*) AS games,
                     sum(CASE WHEN g.result = '1/2-1/2' THEN 0.5 WHEN (g.result = '1-0') = (g.student_color = 'white') THEN 1 ELSE 0 END) AS points,
+                    sum(g.result != '1/2-1/2' AND (g.result = '1-0') = (g.student_color = 'white')) AS wins,
+                    sum(g.result = '1/2-1/2') AS draws,
+                    sum(g.result != '1/2-1/2' AND (g.result = '1-0') != (g.student_color = 'white')) AS losses,
                     (SELECT round(avg(m.cp_loss)) FROM moves m JOIN games g2 ON g2.id = m.game_id
                      WHERE {mine} AND g2.student_color = g.student_color) AS avgCpLoss
              FROM games g WHERE g.id IN ({ids}) GROUP BY g.student_color"
@@ -409,6 +412,9 @@ pub(crate) fn weakness(conn: &rusqlite::Connection, source: &str, last: i64) -> 
         &format!(
             "SELECT g.student_color AS color, coalesce(g.opening_name, 'Unnamed opening') AS opening, count(*) AS games,
                     sum(CASE WHEN g.result = '1/2-1/2' THEN 0.5 WHEN (g.result = '1-0') = (g.student_color = 'white') THEN 1 ELSE 0 END) AS points,
+                    sum(g.result != '1/2-1/2' AND (g.result = '1-0') = (g.student_color = 'white')) AS wins,
+                    sum(g.result = '1/2-1/2') AS draws,
+                    sum(g.result != '1/2-1/2' AND (g.result = '1-0') != (g.student_color = 'white')) AS losses,
                     (SELECT round(avg(m.cp_loss)) FROM moves m JOIN games g2 ON g2.id = m.game_id
                      WHERE {mine} AND m.ply <= 24 AND g2.student_color = g.student_color
                        AND coalesce(g2.opening_name, '') = coalesce(g.opening_name, '')) AS avgCpLoss
@@ -438,6 +444,51 @@ pub(crate) fn weakness(conn: &rusqlite::Connection, source: &str, last: i64) -> 
         "trend": trend,
         "puzzles": crate::puzzles::profile(&conn)?,
     }))
+}
+
+/// The Stats screen's raw material: every reviewed real game (the most recent `last`), oldest first,
+/// with what the frontend needs to work out accuracy the way the game report does
+/// (`src/analysis/stats.ts`): `evals` is the start position's eval then each ply's, White's view;
+/// `marks` one character per ply, the student's move class (B best, G good, I inaccuracy,
+/// M mistake, X blunder) or '.' for the opponent's; `phases` one of o/m/e per ply. `errors` are
+/// the tags of the student's mistakes and blunders.
+pub fn db_game_stats(db: State<Db>, source: String, last: i64) -> Result<Value, String> {
+    game_stats(&db.conn(), &source, last)
+}
+
+pub(crate) fn game_stats(conn: &rusqlite::Connection, source: &str, last: i64) -> Result<Value, String> {
+    let scope = scope_sql(source);
+    let games = rows(
+        conn,
+        &format!(
+            "SELECT * FROM (
+               SELECT g.id, g.ended_at AS at, g.student_color AS color, g.result, g.termination, g.source,
+                      coalesce(g.speed, g.rating_pool) AS speed, g.time_control AS timeControl,
+                      g.opening_name AS opening,
+                      coalesce(g.student_rating, g.rating_before) AS myRating,
+                      coalesce(g.opponent_rating, CAST(nullif(substr(g.opponent, instr(g.opponent, ':') + 1), g.opponent) AS INTEGER)) AS opponentRating,
+                      g.opponent_name AS opponentName,
+                      (SELECT eval_before FROM moves m WHERE m.game_id = g.id AND m.ply = 1) AS startEval,
+                      (SELECT group_concat(coalesce(eval_after, ''), ',') FROM
+                         (SELECT eval_after FROM moves m WHERE m.game_id = g.id ORDER BY ply)) AS evals,
+                      (SELECT group_concat(CASE WHEN by_student = 0 THEN '.' WHEN class = 'best' THEN 'B'
+                                WHEN class = 'good' THEN 'G' WHEN class = 'inaccuracy' THEN 'I'
+                                WHEN class = 'mistake' THEN 'M' WHEN class = 'blunder' THEN 'X' ELSE '?' END, '') FROM
+                         (SELECT by_student, class FROM moves m WHERE m.game_id = g.id ORDER BY ply)) AS marks,
+                      (SELECT group_concat(coalesce(substr(phase, 1, 1), 'm'), '') FROM
+                         (SELECT phase FROM moves m WHERE m.game_id = g.id ORDER BY ply)) AS phases,
+                      (SELECT json_group_array(t.value) FROM moves m, json_each(m.tags) t
+                       WHERE m.game_id = g.id AND m.by_student = 1 AND m.class IN ('mistake', 'blunder')) AS errors
+               FROM games g
+               WHERE g.mode = 'rated' AND g.result IS NOT NULL AND g.student_color != 'both' AND {scope}
+                 AND g.analyzed_at IS NOT NULL AND g.ended_at IS NOT NULL
+               ORDER BY g.ended_at DESC, g.id DESC LIMIT {}
+             ) ORDER BY at, id",
+            last.clamp(1, 2000)
+        ),
+        [],
+    )?;
+    Ok(json!(games))
 }
 
 /// Every rating the student has, over time, oldest first, each point [time, rating]: the in-app

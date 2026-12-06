@@ -54,7 +54,7 @@ Rules:
 
 - The left/middle column shows the **home menu** (`src/components/Home.tsx`) or the screen picked from it:
   Games (Play rated: pick a clock and get paired with a Maia near your rating, `src/game/matchmaking.ts`;
-  Choose game: every option, rated or practice), School (drills, opening training (the courses: side, then a course, then its map), the endgame trainer, guess the move, win it again, find the plan, opening leaks), Puzzles, and Profile (weaknesses, rating history,
+  Choose game: every option, rated or practice), School (drills, opening training (the courses: side, then a course, then its map), the endgame trainer, guess the move, win it again, find the plan, opening leaks), Puzzles, and Profile (weaknesses, stats, rating history,
   saved games, import from chess.com and Lichess). Saved games is its own screen
   (`src/components/SavedGames.tsx`): filters by source (chess.com, Lichess, rated or practice here),
   clock, color, result, date and opponent/opening, and a games-over-time chart with wins, draws and
@@ -63,6 +63,11 @@ Rules:
   full-screen on phones, the top half turned to the player across, separate time and increment per
   side for odds games), each with its own sub-menu. The top bar's back button
   returns one level, and the brand / home button returns to the main menu.
+- Profile → Stats (`src/components/Stats.tsx`, numbers in `src/analysis/stats.ts`) works from
+  `db_game_stats`: each reviewed real game's evals and move classes, from which the client works out
+  accuracy with `sideAccuracy` (`src/analysis/report.ts`), the same formula as the game report, so the
+  numbers match it. Rolling averages are plotted by game number, not date (games come in bursts). Results
+  are shown as won–drawn–lost everywhere on Profile, never as a "score %".
 - The view lives in `useNav` (`src/nav.ts`). Puzzle, drill, opening, endgame and guess-the-move sessions have
   their own stores (`src/puzzles/session.ts`, `src/analysis/drillSession.ts`, `src/openings/session.ts`,
   `src/endgames/session.ts`, `src/guess/session.ts`, `src/plans/session.ts`); starting one shows its board, and

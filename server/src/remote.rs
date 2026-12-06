@@ -344,6 +344,7 @@ pub async fn dispatch(app: &AppHandle, client: &str, cmd: &str, a: &Value) -> Re
         "puzzle_history" => out(stats::puzzle_history(st(), arg(a, "limit")?)),
         "db_weakness" => out(stats::db_weakness(st(), arg(a, "source")?, arg(a, "last")?)),
         "db_rating_history" => out(stats::db_rating_history(st())),
+        "db_game_stats" => out(stats::db_game_stats(st(), arg(a, "source")?, arg(a, "last")?)),
         "import_fetch" => out(crate::import::import_fetch(arg(a, "site")?, arg(a, "user")?, arg(a, "max")?, arg(a, "since")?).await),
         "db_import_known" => out(crate::import::db_import_known(st(), arg(a, "site")?)),
         "db_import_game" => out(crate::import::db_import_game(st(), arg(a, "game")?, arg(a, "moves")?)),

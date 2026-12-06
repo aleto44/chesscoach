@@ -11,7 +11,7 @@ import { themeLabel, usePuzzleDb } from "../puzzles/puzzles";
 import { fromLichess, POOL_LABEL, RATING_POOLS, signed, type RatingPool } from "../rating";
 import { settingRating, useSettings } from "../settings";
 import { SITE_NAME, type ImportSite } from "../store";
-import { BarRows, Meter, StackBar, scoreColor } from "./Bars";
+import { BarRows, Meter, ResultLegend, resultRow, StackBar, scoreColor } from "./Bars";
 import { LineChart, Legend, type ChartSeries } from "./Chart";
 import { BLOCKED, Tile, useRead, useSessionsBlocked } from "./Home";
 import { ImportDialog } from "./ImportDialog";
@@ -59,6 +59,7 @@ export function ProfileMenu() {
           sub={leaks.length ? `Biggest: ${leaks.map((l) => l.title.toLowerCase()).join(", ")}` : "What keeps going wrong in your games"}
           onClick={() => go("weaknesses")}
         />
+        <Tile icon="◷" title="Stats" sub="Accuracy over time, as White and Black, by phase; what's getting better" onClick={() => go("stats")} />
         <Tile icon="↗" title="Rating history" sub="Bullet, blitz, rapid, puzzle, chess.com and Lichess ratings over time" onClick={() => go("ratings")} />
         <Tile icon="☰" title="Saved games" sub="Every game, filtered by site and type, with games and results over time" onClick={() => go("saved-games")} />
         <Tile
@@ -106,8 +107,17 @@ interface Weakness {
   } | null;
   phases: Phase[];
   tags: { tag: string; count: number; games: number; blunders: number }[];
-  colors: { color: "white" | "black"; games: number; points: number; avgCpLoss: number | null }[];
-  openings: { color: "white" | "black"; opening: string; games: number; points: number; avgCpLoss: number | null }[];
+  colors: { color: "white" | "black"; games: number; points: number; wins: number; draws: number; losses: number; avgCpLoss: number | null }[];
+  openings: {
+    color: "white" | "black";
+    opening: string;
+    games: number;
+    points: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    avgCpLoss: number | null;
+  }[];
   trend: { id: number; date: string; source: string | null; avgCpLoss: number | null; blunders: number; mistakes: number }[];
   puzzles: { themes: { theme: string; n: number; pct: number }[] } | null;
 }
@@ -221,8 +231,8 @@ function findLeaks(w: Weakness): Leak[] {
     leaks.push({
       key: `opening-${o.color}-${o.opening}`,
       title: `${o.opening} as ${o.color}`,
-      detail: `You score ${Math.round((100 * o.points) / o.games)}% in it${o.avgCpLoss !== null ? `, losing ${o.avgCpLoss} centipawns a move in the first dozen moves` : ""}.`,
-      stat: `${o.points} of ${o.games} points`,
+      detail: `You've lost ${o.losses} of your ${o.games} games in it (won ${o.wins}${o.draws ? `, drew ${o.draws}` : ""}).`,
+      stat: `${o.wins}–${o.draws}–${o.losses} (won–drawn–lost)`,
       weight: (o.games / games) * (1 - o.points / o.games),
       actions: [{ label: "Opening training", run: () => go("openings") }],
     });
@@ -290,7 +300,7 @@ export function Weaknesses() {
           <div className="viz-cards">
             <div className="viz-card">
               <h4>
-                Results <span className="muted small">· {s.games} games, {Math.round((100 * (s.wins + s.draws / 2)) / s.games)}% score</span>
+                Results <span className="muted small">· your last {s.games} games</span>
               </h4>
               <StackBar
                 parts={[
@@ -349,46 +359,36 @@ export function Weaknesses() {
           {data.colors.length > 0 && (
             <>
               <h3 className="sub-title">
-                By color <span className="muted small">· your score with each side</span>
+                By color <span className="muted small">· games won, drawn and lost with each side</span>
               </h3>
               <BarRows
                 max={100}
-                reference={50}
-                referenceLabel="50%: as many points won as lost"
-                rows={data.colors.map((c) => {
-                  const pct = Math.round((100 * c.points) / c.games);
-                  return {
-                    key: c.color,
-                    label: c.color === "white" ? "♔ White" : "♚ Black",
-                    sub: `${c.games} games${c.avgCpLoss !== null ? ` · ${c.avgCpLoss} cp a move` : ""}`,
-                    parts: [{ value: pct, color: scoreColor(pct), label: "Score %" }],
-                    value: `${pct}%`,
-                  };
-                })}
+                rows={data.colors.map((c) => ({
+                  key: c.color,
+                  label: c.color === "white" ? "♔ White" : "♚ Black",
+                  sub: `${c.games} games`,
+                  ...resultRow(c),
+                }))}
               />
+              <ResultLegend />
             </>
           )}
 
           {data.openings.length > 0 && (
             <>
               <h3 className="sub-title">
-                Openings <span className="muted small">· your score in each, most played first</span>
+                Openings <span className="muted small">· games won, drawn and lost in each, most played first</span>
               </h3>
               <BarRows
                 max={100}
-                reference={50}
-                referenceLabel="50%: even"
-                rows={data.openings.map((o) => {
-                  const pct = Math.round((100 * o.points) / o.games);
-                  return {
-                    key: `${o.color}-${o.opening}`,
-                    label: o.opening,
-                    sub: `as ${o.color} · ${o.games} games`,
-                    parts: [{ value: pct, color: scoreColor(pct), label: "Score %" }],
-                    value: `${pct}%`,
-                  };
-                })}
+                rows={data.openings.map((o) => ({
+                  key: `${o.color}-${o.opening}`,
+                  label: o.opening,
+                  sub: `as ${o.color} · ${o.games} games`,
+                  ...resultRow(o),
+                }))}
               />
+              <ResultLegend />
             </>
           )}
 
@@ -533,7 +533,7 @@ function NumbersTable({ data }: { data: Weakness }) {
             <th>Inaccuracies</th>
             <th>Mistakes</th>
             <th>Blunders</th>
-            <th>Avg loss</th>
+            <th>Centipawns lost a move</th>
           </tr>
         </thead>
         <tbody>
@@ -559,9 +559,10 @@ function NumbersTable({ data }: { data: Weakness }) {
             <tr>
               <th>Side</th>
               <th>Games</th>
-              <th>Points</th>
-              <th>Score</th>
-              <th>Avg loss</th>
+              <th>Won</th>
+              <th>Drawn</th>
+              <th>Lost</th>
+              <th>Centipawns lost a move</th>
             </tr>
           </thead>
           <tbody>
@@ -569,8 +570,9 @@ function NumbersTable({ data }: { data: Weakness }) {
               <tr key={c.color}>
                 <td>{c.color === "white" ? "White" : "Black"}</td>
                 <td>{c.games}</td>
-                <td>{c.points}</td>
-                <td>{Math.round((100 * c.points) / c.games)}%</td>
+                <td>{c.wins}</td>
+                <td>{c.draws}</td>
+                <td>{c.losses}</td>
                 <td>{c.avgCpLoss ?? "–"}</td>
               </tr>
             ))}
@@ -583,9 +585,10 @@ function NumbersTable({ data }: { data: Weakness }) {
             <tr>
               <th>Opening</th>
               <th>Games</th>
-              <th>Points</th>
-              <th>Score</th>
-              <th>Avg loss, moves 1–12</th>
+              <th>Won</th>
+              <th>Drawn</th>
+              <th>Lost</th>
+              <th>Centipawns lost a move, moves 1–12</th>
             </tr>
           </thead>
           <tbody>
@@ -595,8 +598,9 @@ function NumbersTable({ data }: { data: Weakness }) {
                   {o.opening} <span className="muted small">as {o.color}</span>
                 </td>
                 <td>{o.games}</td>
-                <td>{o.points}</td>
-                <td>{Math.round((100 * o.points) / o.games)}%</td>
+                <td>{o.wins}</td>
+                <td>{o.draws}</td>
+                <td>{o.losses}</td>
                 <td>{o.avgCpLoss ?? "–"}</td>
               </tr>
             ))}

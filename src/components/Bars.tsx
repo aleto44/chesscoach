@@ -130,3 +130,40 @@ export function Meter({ value, label }: { value: number; label: string }) {
 
 /** Score color: poor, even or good, always shown next to the percentage itself. */
 export const scoreColor = (pct: number) => (pct < 40 ? "var(--sev-3)" : pct >= 60 ? "var(--accent)" : "var(--draw)");
+
+/**
+ * A row's won / drawn / lost shares as one 100% bar, for BarRows with max 100: results read as
+ * results, not as a "score". `value` says how many were won.
+ */
+export function resultRow(t: { games: number; wins: number; draws: number; losses: number }): Pick<Row, "parts" | "value"> {
+  const share = (n: number) => (100 * n) / Math.max(1, t.games);
+  return {
+    parts: [
+      { value: share(t.wins), color: "var(--accent)", label: "% won" },
+      { value: share(t.draws), color: "var(--draw)", label: "% drawn" },
+      { value: share(t.losses), color: "var(--sev-3)", label: "% lost" },
+    ],
+    value: `${t.wins}–${t.draws}–${t.losses}`,
+  };
+}
+
+/** The legend under result bars. */
+export function ResultLegend() {
+  return (
+    <div className="stackbar-legend">
+      {(
+        [
+          ["Won", "var(--accent)"],
+          ["Drawn", "var(--draw)"],
+          ["Lost", "var(--sev-3)"],
+        ] as const
+      ).map(([label, color]) => (
+        <span key={label}>
+          <span className="chart-swatch" style={{ background: color }} />
+          {label}
+        </span>
+      ))}
+      <span className="muted">numbers: won–drawn–lost</span>
+    </div>
+  );
+}
