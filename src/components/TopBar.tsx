@@ -6,7 +6,7 @@ import { useEndgame } from "../endgames/session";
 import { useOpening } from "../openings/session";
 import { useGuess } from "../guess/session";
 import { usePlan } from "../plans/session";
-import { NewGameDialog } from "./GameDialogs";
+import { PlayRatedDialog } from "./GameDialogs";
 import { API_VERSION, isPhone, isRemote, useConnection, useServerVersion } from "../backend";
 import { applyUpdate, useUpdate } from "../update";
 import { useOutbox } from "../offline";
@@ -16,7 +16,7 @@ import { VoiceButton } from "./Voice";
 import { DrawButton } from "./DrawMode";
 import { useAnalysis } from "../analysis/layer";
 
-/** App-wide bar: back and home on the left, where you are, then a quick new game and settings. */
+/** App-wide bar: back and home on the left, where you are, then a quick rated game (Play rated) and settings. */
 export function TopBar() {
   const [dialog, setDialog] = useState<"new" | "settings" | null>(null);
   const view = useNav((n) => n.view);
@@ -79,7 +79,7 @@ export function TopBar() {
         </button>
       </header>
       {/* Outside the header, so the bar's button styles don't reach into the dialogs. */}
-      {dialog === "new" && <NewGameDialog onClose={close} />}
+      {dialog === "new" && <PlayRatedDialog onClose={close} />}
       {dialog === "settings" && <SettingsDialog onClose={close} />}
     </>
   );
