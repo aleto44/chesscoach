@@ -3427,14 +3427,14 @@ button.link {
   font-weight: 600;
   color: var(--accent);
 }
-.course-type details {
-  margin-top: 6px;
-}
-.course-type details summary {
-  cursor: pointer;
+.course-type-toggle {
+  margin: 6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--muted);
+  text-align: left;
 }
-.course-type details p {
-  margin: 4px 0 0;
-  line-height: 1.4;
+.course-type .course-type-sheet {
+  margin-top: 4px;
 }

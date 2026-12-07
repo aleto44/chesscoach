@@ -1,11 +1,11 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { DrawShape } from "chessground/draw";
 import { viewedPly } from "../chess/view";
 import { openingMove, openingStep, stopOpening, useOpening } from "../openings/session";
 import { COURSE_NEXT_MS, courseHint, courseNext, courseNode, courseRetry, hintSteps, LEARN_NEXT_MS, learning, numbered, startCourse, type CourseRun } from "../openings/courseSession";
 import { memoOf, useMemoLoading, type CourseMemo } from "../openings/courseMemo";
 import { CueFrame } from "./PuzzlePanel";
-import { chapterById, chapterOf, courseById, courseOf, fenOf, nodeColor, pitfallShare, pitfallsOf, reviewRun, ruleOf } from "../openings/course";
+import { chapterOf, courseById, courseOf, fenOf, nodeColor, pitfallShare, pitfallsOf, reviewRun, ruleOf } from "../openings/course";
 import type { CourseChapter, CourseNode, CourseRule } from "../openings/courseTypes";
 import { dueText, KNOWN_BOX, STRUGGLE_MISSES, type Pitfall } from "../openings/progress";
 import { planShapes } from "../openings/plans";
@@ -13,6 +13,7 @@ import { evalText } from "../openings/explain";
 import { settingRating, useSettings } from "../settings";
 import { START_RATING } from "../rating";
 import { Board } from "./Board";
+import { GameTypeSheet } from "./GameTypeSheet";
 import { SquareText } from "./SquareText";
 import { BoardSteps, StepButtons } from "./StepButtons";
 
@@ -407,6 +408,8 @@ function MemoNote({ memo, wrong, ctx }: { memo: CourseMemo; wrong: number; ctx: 
  * it, the plan, and what it turns into.
  */
 function GameType({ chapter, rule, at }: { chapter: CourseChapter; rule: CourseRule; at: string }) {
+  // Opened on demand: its small board mounts only then (a board in a hidden element can't size itself).
+  const [open, setOpen] = useState(false);
   return (
     <div className="course-type">
       <p className="course-type-rule">
@@ -416,32 +419,10 @@ function GameType({ chapter, rule, at }: { chapter: CourseChapter; rule: CourseR
           <SquareText text={`${rule.when} → ${rule.then}`} at={at} />
         </span>
       </p>
-      <details>
-        <summary className="small">How to spot it, the plan, what it turns into</summary>
-        {chapter.spot.map((c) => (
-          <p key={c.title} className="small">
-            <strong>{c.title}. </strong>
-            <SquareText text={c.text} at={at} />
-          </p>
-        ))}
-        {chapter.plan.map((c) => (
-          <p key={c.title} className="small">
-            <strong>{c.title}. </strong>
-            <SquareText text={c.text} at={at} />
-          </p>
-        ))}
-        {chapter.leadsTo?.length ? (
-          <p className="small">
-            <strong>Turns into: </strong>
-            {chapter.leadsTo.map((t, i) => (
-              <span key={t.to}>
-                {i > 0 && "; "}
-                {t.when} → {chapterById(t.to)?.name ?? t.to}
-              </span>
-            ))}
-          </p>
-        ) : null}
-      </details>
+      <button className="course-type-toggle small" onClick={() => setOpen(!open)} aria-expanded={open}>
+        {open ? "▾" : "▸"} How to spot it, the plan, what it turns into
+      </button>
+      {open && <GameTypeSheet chapter={chapter} />}
     </div>
   );
 }

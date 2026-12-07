@@ -102,6 +102,7 @@ for (const course of COURSES)
       fail(where, `illegal move in at: ${chapter.at}`);
     }
     if (!chapter.spot?.length || !chapter.plan?.length) fail(where, "no spot or plan");
+    for (const t of chapter.leadsTo ?? []) readable(`${where} turns into ${t.to}`, t.when, at.fen());
     for (const idea of [...(chapter.spot ?? []), ...(chapter.plan ?? [])]) {
       const w = `${where} "${idea.title}"`;
       readable(w, idea.title + ". " + idea.text, at.fen());

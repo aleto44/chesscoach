@@ -130,7 +130,9 @@ Rules:
   words, squares and pieces, not notation; a rule is read at every one of its decisions, so it can't
   name a move that only fits one. The map groups game types by side and first move (`group`); an open
   card is the game type's cheat sheet, with a small board that draws whichever cue, idea or rule is
-  picked (a rule shows one of its decisions with the answer's arrow). The point is recognizing which game it
+  picked (a rule shows one of its decisions with the answer's arrow): `src/components/GameTypeSheet.tsx`,
+  also opened from the trainer's card, since the cues speak about the typical position, not the one
+  being practised. The point is recognizing which game it
   is and when it changes, so the trainer reveals the game type and rule only with the answer (or
   while teaching), and the first Hint names the game type and the rule's trigger, never before; there
   is no separate recognition drill, on purpose. The old line trainer's menu is gone (removed on purpose: courses

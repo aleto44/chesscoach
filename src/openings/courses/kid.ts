@@ -61,12 +61,12 @@ export const KID_COURSE: Course = {
         { id: "odd", when: "White guards e4 with a pawn on f3 or the queen on d3", then: "Push your e-pawn to e5 at once and hit d4.", nodes: ["pi-3f3", "pi-3f3-dxe5", "pi-3qd3"] },
       ],
       leadsTo: [
-        { when: "4.Nf3, then Be2, Bd3, Bf4 or h3", to: "pirc-classical" },
-        { when: "4.Be3 or Qd2", to: "pirc-150" },
-        { when: "4.f4", to: "pirc-austrian" },
-        { when: "Bc4", to: "pirc-bc4" },
-        { when: "Bg5", to: "pirc-bg5" },
-        { when: "e5 at any point", to: "pirc-e5" },
+        { when: "White's knight goes to f3, then a bishop to e2, d3 or f4", to: "pirc-classical" },
+        { when: "White's bishop goes to e3 and the queen to d2", to: "pirc-150" },
+        { when: "White's f-pawn comes up to f4", to: "pirc-austrian" },
+        { when: "A White bishop lands on c4", to: "pirc-bc4" },
+        { when: "A White bishop lands on g5", to: "pirc-bg5" },
+        { when: "White pushes a pawn to e5", to: "pirc-e5" },
       ],
       nodes: [
         N("pi-d6", "e4", "d6", "1...d6", "1.e4.", "...d6, then ...Nf6 and ...g6: your King's Indian setup against 1.e4. The moves barely change.", "g:d7d6"),
@@ -206,9 +206,9 @@ export const KID_COURSE: Course = {
         { id: "pin", when: "White's bishop went to d3 instead", then: "Your bishop goes to g4 to pin the f3 knight. If the h-pawn kicks it, take the knight.", nodes: ["pi-bd3-bg4", "pi-bg4-h3"] },
       ],
       leadsTo: [
-        { when: "e5 push", to: "pirc-e5" },
-        { when: "Bg5", to: "pirc-bg5" },
-        { when: "Bc4", to: "pirc-bc4" },
+        { when: "White pushes a pawn to e5", to: "pirc-e5" },
+        { when: "A White bishop lands on g5", to: "pirc-bg5" },
+        { when: "A White bishop lands on c4", to: "pirc-bc4" },
       ],
       nodes: [
         N("pi-bg7", `${PIRC} Nf3`, "Bg7", "Pirc: ...Bg7", "4.Nf3: the Classical Pirc.", "Bishop to g7, castle next.", "g:f8g7 y:g7a1"),
@@ -458,7 +458,7 @@ export const KID_COURSE: Course = {
         { id: "qe2", when: "Bishop on c4 and White's queen comes to e2", then: "Knight to c6, hitting d4, with e5 next.", nodes: ["pi-4bc4-qe2"] },
       ],
       leadsTo: [
-        { when: "e5 push", to: "pirc-e5" },
+        { when: "White pushes a pawn to e5", to: "pirc-e5" },
       ],
       nodes: [
         N("pi-bc4-oo", `${PIRC} Nf3 Bg7 Bc4`, "O-O", "Pirc: castle against Bc4", "5.Bc4 aims at f7.", "Castle. If White castles too, the fork trick is on (...Nxe4 and ...d5).", "g:e8g8 y:c4f7", { also: ["c6"] }),
@@ -590,7 +590,7 @@ export const KID_COURSE: Course = {
         { id: "bxf6", when: "White takes your f6 knight", then: "Take back, usually with the e-pawn. If a pawn on e5 then hits a bishop on f6, go back to g7.", nodes: ["bg-cl-bxf6", "bg-cl-bxf6-e5", "bg-pi-bxf6"] },
       ],
       leadsTo: [
-        { when: "e5 push", to: "pirc-e5" },
+        { when: "White pushes a pawn to e5", to: "pirc-e5" },
       ],
       nodes: [
         N("bg-pi-bg7", `${PIRC} Bg5`, "Bg7", "Pirc 4.Bg5: ...Bg7", "4.Bg5: the bishop pins your knight before Nf3.", "Bishop to g7. Next, ask the bishop with ...h6 before you castle.", "g:f8g7 r:g5", { also: ["h6", "c6", "Nbd7"] }),
@@ -637,8 +637,8 @@ export const KID_COURSE: Course = {
         { id: "bb5", when: "White checks with a bishop on b5 on move 2", then: "Block with your c-pawn on c6.", nodes: ["qu-bb5"] },
       ],
       leadsTo: [
-        { when: "d4 comes", to: "pirc" },
-        { when: "Bc4 and castling, then d4", to: "pirc-bc4" },
+        { when: "White's d-pawn comes to d4 after all", to: "pirc" },
+        { when: "A bishop on c4, then the d-pawn to d4", to: "pirc-bc4" },
       ],
       nodes: [
         N("qu-nf6", "e4 d6 Nc3", "Nf6", "2.Nc3: ...Nf6", "2.Nc3: the knight comes before d4.", "...Nf6 and ...g6, your usual setup. If d4 comes later it's a Pirc.", "g:g8f6 y:e4", { also: ["e5", "c5"] }),
@@ -677,14 +677,14 @@ export const KID_COURSE: Course = {
         { id: "setup", when: "White plays d4 and c4", then: "Knight to f6, pawn to g6, bishop to g7, pawn to d6, castle.", nodes: ["setup-1", "setup-2", "setup-3", "setup-4", "setup-5"] },
       ],
       leadsTo: [
-        { when: "Nf3 and Be2", to: "classical" },
-        { when: "f3", to: "samisch" },
-        { when: "f4", to: "four-pawns" },
-        { when: "Be2 and Bg5 before Nf3", to: "averbakh" },
-        { when: "g3", to: "fianchetto" },
-        { when: "No c4", to: "no-c4" },
-        { when: "2.Bg5", to: "tromp" },
-        { when: "Bf4 and e3", to: "vs-london" },
+        { when: "White's knight goes to f3 and a bishop to e2", to: "classical" },
+        { when: "White's f-pawn stops on f3", to: "samisch" },
+        { when: "White's f-pawn comes up to f4", to: "four-pawns" },
+        { when: "White's bishops go to e2 and g5 before the knight comes out", to: "averbakh" },
+        { when: "White's g-pawn goes to g3", to: "fianchetto" },
+        { when: "White never pushes the c-pawn to c4", to: "no-c4" },
+        { when: "White's bishop jumps to g5 on move 2", to: "tromp" },
+        { when: "White's bishop goes to f4 and the e-pawn to e3", to: "vs-london" },
       ],
       nodes: [
         N("setup-1", "d4", "Nf6", "1...Nf6", "1.d4: White takes the centre with the queen's pawn.", "Develop the knight first. It watches e4 and d5, and keeps every King's Indian setup open: your d-pawn waits for d6 later.", "g:g8f6 y:e4 y:d5", { also: ["d6"] }),
@@ -725,7 +725,7 @@ export const KID_COURSE: Course = {
         { id: "petrosian", when: "White locks with d5 straight away", then: "Pawn to a5, ask the bishop with h6, then a knight from a6 to c5.", nodes: ["cl-pet-a5", "cl-pet-h6", "cl-pet-na6"] },
       ],
       leadsTo: [
-        { when: "You take on d4 instead of ...Nc6", to: "classical-exd4" },
+        { when: "You take on d4 instead of bringing a knight to c6", to: "classical-exd4" },
       ],
       nodes: [
         N(
@@ -1329,7 +1329,7 @@ export const KID_COURSE: Course = {
         { id: "c4", when: "White pushes the c-pawn to c4", then: "Knight to h5, hitting the bishop.", nodes: ["lo-nh5"] },
       ],
       leadsTo: [
-        { when: "c4 and Nc3 later", to: "classical" },
+        { when: "White pushes c4 and brings a knight to c3 later", to: "classical" },
       ],
       nodes: [
         N("lo-g6", "d4 Nf6 Bf4", "g6", "London: ...g6", "2.Bf4: the London. Solid, no c4.", "Same setup: ...g6, ...Bg7, ...O-O, ...d6. Then ...e5 or ...c5 hits the centre.", "g:g7g6 y:g7a1", { also: ["d5", "e6", "c5"] }),
@@ -1383,9 +1383,9 @@ export const KID_COURSE: Course = {
         { id: "e4", when: "White has a knight on c3 and pushes e4", then: "Pawn to d6: it's a Pirc now.", nodes: ["nc-e4"] },
       ],
       leadsTo: [
-        { when: "Nc3 and e4", to: "pirc" },
-        { when: "Bf4 with e3", to: "vs-london" },
-        { when: "c4", to: "kid-setup" },
+        { when: "White has a knight on c3 and pushes e4", to: "pirc" },
+        { when: "White's bishop goes to f4 and the e-pawn to e3", to: "vs-london" },
+        { when: "White pushes the c-pawn to c4 after all", to: "kid-setup" },
       ],
       nodes: [
         N("nc-nf3", "d4 Nf6 Nf3", "g6", "2.Nf3: ...g6", "2.Nf3: no c4 yet.", "...g6 and ...Bg7, as always. If Bf4 comes, it's the London chapter.", "g:g7g6 y:g7a1"),
