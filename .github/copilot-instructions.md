@@ -123,10 +123,14 @@ Rules:
   shown together on the `openings` screen ("My repertoire") as `REPERTOIRE` (`src/openings/course.ts`,
   every chapter of both; a run can mix them, so a decision's side comes from its position, `nodeColor`,
   and its course from `courseOf`), drawn by `src/components/CourseMap.tsx`. A chapter is a **game
-  type**: recognized from the board, not the move order (`spot`), with one `plan`, a few `rules`
-  (the opponent's trigger, `when`, and the answer, `then`; every decision belongs to exactly one) and
-  what it turns into (`leadsTo`, by the move that does it). The map groups game types by side and first
-  move (`group`); an open card is the game type's cheat sheet. The point is recognizing which game it
+  type**: recognized from the board, not the move order, with a typical position (`at`), cues to spot
+  it (`spot`) and the plan (`plan`), each a few short ideas with drawings on `at`, a few `rules` (the
+  opponent's trigger, `when`, and the answer, `then`; every decision belongs to exactly one) and what
+  it turns into (`leadsTo`, by the move that does it). All of it is written for a club player: plain
+  words, squares and pieces, not notation; a rule is read at every one of its decisions, so it can't
+  name a move that only fits one. The map groups game types by side and first move (`group`); an open
+  card is the game type's cheat sheet, with a small board that draws whichever cue, idea or rule is
+  picked (a rule shows one of its decisions with the answer's arrow). The point is recognizing which game it
   is and when it changes, so the trainer reveals the game type and rule only with the answer (or
   while teaching), and the first Hint names the game type and the rule's trigger, never before; there
   is no separate recognition drill, on purpose. The old line trainer's menu is gone (removed on purpose: courses
@@ -146,7 +150,8 @@ Rules:
   each color counts for the game type of the deepest decision it reached, matched by position), and
   each card's "seen in 12/100" opens the results there and, per decision reached, how often the
   student played the course's move. `node scripts/check-course.mjs` checks every answer against Stockfish (and that game type ids are
-  unique across courses, every decision is in one rule, every `leadsTo` exists), and
+  unique across courses, every decision is in one rule, every `leadsTo` exists, every arrow of a cue or
+  idea starts on a piece, and every move the cues, ideas and rules name can be shown where they're read), and
   `node scripts/find-pitfalls.mjs` (Maia + Stockfish) writes `src/openings/pitfalls.ts`; run both after
   editing a course.
 - Screens that aren't a game ask the coach one-off questions with `coach_explain` (`server/src/coach.rs` `explain`):

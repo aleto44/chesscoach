@@ -138,7 +138,7 @@ export function CoursePanel() {
                 <strong>{teach && s.status === "playing" ? "New: " : ""}{node.title}</strong>
                 {node.kind === "punish" && <span className="course-kind punish">Punish</span>}
               </div>
-              {chapter && rule && <GameType chapter={chapter} rule={rule} />}
+              {chapter && rule && <GameType chapter={chapter} rule={rule} at={nodeFen} />}
               <p className="course-recognize">
                 <SquareText text={node.recognize} {...ctx} />
               </p>
@@ -336,7 +336,7 @@ function Status({
           {rule && (
             <>
               . <strong>Rule: </strong>
-              {rule.when} → ?
+              <SquareText text={rule.when} at={ctx.at} /> → ?
             </>
           )}
         </span>
@@ -406,26 +406,30 @@ function MemoNote({ memo, wrong, ctx }: { memo: CourseMemo; wrong: number; ctx: 
  * it's taught), never before: the student is asked to spot it. The disclosure opens how to recognize
  * it, the plan, and what it turns into.
  */
-function GameType({ chapter, rule }: { chapter: CourseChapter; rule: CourseRule }) {
+function GameType({ chapter, rule, at }: { chapter: CourseChapter; rule: CourseRule; at: string }) {
   return (
     <div className="course-type">
       <p className="course-type-rule">
         <span className="course-type-name">{chapter.name}</span>
         <span>
           <strong>Rule: </strong>
-          {rule.when} → {rule.then}
+          <SquareText text={`${rule.when} → ${rule.then}`} at={at} />
         </span>
       </p>
       <details>
         <summary className="small">How to spot it, the plan, what it turns into</summary>
-        <p className="small">
-          <strong>Spot it: </strong>
-          {chapter.spot}
-        </p>
-        <p className="small">
-          <strong>The plan: </strong>
-          {chapter.plan}
-        </p>
+        {chapter.spot.map((c) => (
+          <p key={c.title} className="small">
+            <strong>{c.title}. </strong>
+            <SquareText text={c.text} at={at} />
+          </p>
+        ))}
+        {chapter.plan.map((c) => (
+          <p key={c.title} className="small">
+            <strong>{c.title}. </strong>
+            <SquareText text={c.text} at={at} />
+          </p>
+        ))}
         {chapter.leadsTo?.length ? (
           <p className="small">
             <strong>Turns into: </strong>

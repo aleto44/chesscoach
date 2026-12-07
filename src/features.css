@@ -3343,15 +3343,60 @@ button.link {
   margin: 0;
   font-size: 15px;
 }
-/* An open game type: the plan, what it turns into, and its rules with their decisions. */
+/* An open game type (CourseMap GameTypeSheet): a small board beside how to spot it, the plan and the
+   rules; the picked line is drawn on the board. On phones the board stays on top while the text scrolls. */
 .course-type-sheet {
+  display: grid;
+  grid-template-columns: minmax(180px, 280px) 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.course-type-board {
+  position: sticky;
+  top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
 }
-.course-type-sheet p {
+.course-type-board p {
   margin: 0;
+}
+.course-type-text h4 {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.course-type-text h4:first-child {
+  margin-top: 0;
+}
+.course-idea {
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   line-height: 1.45;
+  cursor: pointer;
+}
+.course-idea:hover {
+  border-color: var(--border);
+}
+.course-idea.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+@media (max-width: 640px) {
+  .course-type-sheet {
+    grid-template-columns: 1fr;
+  }
+  .course-type-board {
+    top: 0;
+    z-index: 2;
+    padding: 4px 0;
+    background: var(--panel);
+    width: min(100%, 300px);
+    margin: 0 auto;
+  }
 }
 .course-leads {
   display: flex;
@@ -3363,16 +3408,6 @@ button.link {
   padding: 2px 9px;
   font-size: 12px;
   border-radius: 999px;
-}
-.course-rule {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-}
-.course-rule-text {
-  line-height: 1.45;
 }
 /* On the trainer's card: the game type and rule, revealed with the answer (CoursePanel GameType). */
 .course-type {

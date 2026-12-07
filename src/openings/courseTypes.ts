@@ -37,9 +37,21 @@ export interface CourseNode {
 }
 
 /**
+ * A cue or an idea of a game type, for a club player: plain words, squares rather than notation (a
+ * square is always hoverable), with drawings on the game type's position (plans.ts format:
+ * "g:e7e5 r:d4 y:g7a1 b:b8d7").
+ */
+export interface CourseIdea {
+  title: string;
+  text: string;
+  draw: string;
+}
+
+/**
  * A rule of a game type: what the opponent does (the trigger) and the answer. Every decision belongs
  * to exactly one rule of its chapter, so a card can always say which rule it practises: the student
- * learns a handful of rules, not dozens of lines. Rules speak in general, not from one position.
+ * learns a handful of rules, not dozens of lines. A rule's text is read at every one of its
+ * decisions (scripts/check-course.mjs), so it names squares and pieces, not moves that only fit one.
  */
 export interface CourseRule {
   id: string;
@@ -62,10 +74,12 @@ export interface CourseChapter {
   name: string;
   /** The repertoire map's section: "As White: the London", "As Black against 1.e4"... */
   group: string;
-  /** How to recognize it on the board: what makes the game this type. */
-  spot: string;
-  /** The plan, in a sentence or two. */
-  plan: string;
+  /** The typical position (moves from the start, SAN): the board its cues and ideas are drawn on. */
+  at: string;
+  /** How to recognize it on the board: what makes the game this type, a cue at a time, drawn on `at`. */
+  spot: CourseIdea[];
+  /** The plan, an idea at a time, drawn on `at`. */
+  plan: CourseIdea[];
   rules: CourseRule[];
   /** What it turns into, and the move that does it: `to` is another chapter's id (in either course). */
   leadsTo?: { when: string; to: string }[];

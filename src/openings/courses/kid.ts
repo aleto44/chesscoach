@@ -43,13 +43,22 @@ export const KID_COURSE: Course = {
       id: "pirc",
       name: "Pirc: getting there",
       group: "As Black against 1.e4",
-      spot: "1.e4 d6 2.d4 Nf6 3.Nc3 g6: White has pawns on e4 and d4, and the c-pawn is still at home. With no c4, that's a Pirc, not a King's Indian.",
-      plan: "Your usual setup (...d6, ...Nf6, ...g6, ...Bg7, ...O-O). Until White has guarded e4 with Nc3, look at e4 first: it may just be hanging.",
+      at: "e4 d6 d4 Nf6 Nc3 g6",
+      spot: [
+        { title: "Two pawns in the middle", text: "White has pawns side by side on e4 and d4.", draw: "y:e4 y:d4" },
+        { title: "The c-pawn stays home", text: "White's c-pawn is still on c2. With a pawn on c4 this would be a King's Indian; without it, it's a Pirc.", draw: "r:c2 y:c4" },
+        { title: "Your usual setup", text: "Pawn on d6, knight on f6, pawn on g6, and the bishop heading for g7.", draw: "y:d6 y:f6 y:g6 g:f8g7" },
+      ],
+      plan: [
+        { title: "Finish the setup, castle", text: "Bishop to g7 and castle: your king hides behind that bishop.", draw: "g:f8g7 g:e8g8" },
+        { title: "Is e4 guarded?", text: "Your f6 knight attacks e4. Until a White knight stands on c3, check whether that pawn is just free.", draw: "y:f6e4 y:c3" },
+        { title: "White's 4th move tells you which Pirc", text: "A knight to f3, a bishop to e3, c4 or g5, or the f-pawn to f4: each is its own game type.", draw: "y:g1f3 y:c1e3 y:f1c4 y:c1g5 y:f2f4" },
+      ],
       rules: [
-        { id: "setup", when: "1.e4", then: "...d6, ...Nf6 (hitting e4), ...g6. White's 4th move decides which Pirc it is.", nodes: ["pi-d6", "pi-nf6", "pi-g6", "pi-nf3-nf6", "pi-4bd3"] },
-        { id: "loose-e4", when: "White doesn't guard e4 (Nf3, Bc4, Bf4 instead of Nc3)", then: "...Nxe4: take the pawn.", nodes: ["pi-3nf3", "pi-3bc4", "pi-3bc4-qe2", "pi-3bf4", "pi-bc4q"] },
-        { id: "early-e5", when: "3.e5?: the pawn runs before it's backed up", then: "...dxe5 dxe5 Qxd1+ Kxd1 Ng4: the e5 pawn falls and White's king can't castle. Then go after f2 and keep the knight safe.", nodes: ["pi-e5", "pi-e5-nf3", "pi-e5-kbf4", "pi-e5-ke1nf3", "pi-e5-bf4", "pi-e5-nc3"] },
-        { id: "odd", when: "3.f3 or 3.Qd3: e4 is guarded, but not by a piece", then: "...e5 at once: hit d4 before White develops.", nodes: ["pi-3f3", "pi-3f3-dxe5", "pi-3qd3"] },
+        { id: "setup", when: "White opens with the e-pawn", then: "Pawn to d6, knight to f6 (hitting e4), pawn to g6. White's 4th move decides the rest.", nodes: ["pi-d6", "pi-nf6", "pi-g6", "pi-nf3-nf6", "pi-4bd3"] },
+        { id: "loose-e4", when: "White develops something else instead of guarding e4 with a knight on c3", then: "Take the e4 pawn with your knight.", nodes: ["pi-3nf3", "pi-3bc4", "pi-3bc4-qe2", "pi-3bf4", "pi-bc4q"] },
+        { id: "early-e5", when: "White pushes the e-pawn to e5 on move 3, before it's backed up", then: "Take it with your d-pawn, trade queens with check, and your knight goes to g4 to win the e5 pawn. Then look at f2.", nodes: ["pi-e5", "pi-e5-nf3", "pi-e5-kbf4", "pi-e5-ke1nf3", "pi-e5-bf4", "pi-e5-nc3"] },
+        { id: "odd", when: "White guards e4 with a pawn on f3 or the queen on d3", then: "Push your e-pawn to e5 at once and hit d4.", nodes: ["pi-3f3", "pi-3f3-dxe5", "pi-3qd3"] },
       ],
       leadsTo: [
         { when: "4.Nf3, then Be2, Bd3, Bf4 or h3", to: "pirc-classical" },
@@ -182,12 +191,19 @@ export const KID_COURSE: Course = {
       id: "pirc-classical",
       name: "Pirc: quiet development",
       group: "As Black against 1.e4",
-      spot: "A Pirc where White just develops: Nf3 with Be2, Bd3 or h3, or an early Bf4. No f4, no Be3 and Qd2, no Bc4.",
-      plan: "Castle, then hit the centre: ...e5 against Be2, ...Bg4 (pinning the knight that guards d4) against Bd3.",
+      at: "e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O",
+      spot: [
+        { title: "Calm development", text: "White's knights are on c3 and f3, a bishop on e2 (or d3), and White has castled. No pawn storm, no early attack.", draw: "y:c3 y:f3 y:e2 y:g1" },
+        { title: "The middle is still White's", text: "White's pawns on d4 and e4 stand in the centre and nothing has hit them yet.", draw: "r:d4 r:e4" },
+      ],
+      plan: [
+        { title: "Hit the centre", text: "Your e-pawn goes to e5 and attacks d4: the King's Indian break.", draw: "g:e7e5 r:d4" },
+        { title: "Against a bishop on d3, pin", text: "Your light bishop goes to g4 and pins the f3 knight, the piece that guards d4.", draw: "g:c8g4 y:g4d1 r:f3" },
+      ],
       rules: [
-        { id: "develop", when: "White develops quietly", then: "...Bg7 and castle. Nothing is attacking you yet.", nodes: ["pi-bg7", "pi-cl-oo", "pi-h3", "pi-bd3-oo", "pi-bf4", "pi-bf4-nf3", "pi-bf4-qd2"] },
-        { id: "break", when: "Both sides castled, Be2", then: "...e5: the King's Indian break, hitting d4.", nodes: ["pi-cl-e5"] },
-        { id: "pin", when: "Bd3 instead of Be2", then: "...Bg4 pins the f3 knight, d4's guard. If h3, take on f3.", nodes: ["pi-bd3-bg4", "pi-bg4-h3"] },
+        { id: "develop", when: "White develops quietly: a knight to f3, a bishop to e2 or d3, the h-pawn, or a bishop to f4", then: "Bishop to g7 and castle. Nothing is attacking you yet.", nodes: ["pi-bg7", "pi-cl-oo", "pi-h3", "pi-bd3-oo", "pi-bf4", "pi-bf4-nf3", "pi-bf4-qd2"] },
+        { id: "break", when: "Both sides have castled and White's bishop is on e2", then: "Push your e-pawn to e5 and hit d4.", nodes: ["pi-cl-e5"] },
+        { id: "pin", when: "White's bishop went to d3 instead", then: "Your bishop goes to g4 to pin the f3 knight. If the h-pawn kicks it, take the knight.", nodes: ["pi-bd3-bg4", "pi-bg4-h3"] },
       ],
       leadsTo: [
         { when: "e5 push", to: "pirc-e5" },
@@ -229,15 +245,23 @@ export const KID_COURSE: Course = {
       id: "pirc-e5",
       name: "Pirc: White pushes e5",
       group: "As Black against 1.e4",
-      spot: "Any Pirc where White pushes e5 at your f6 knight, often to trade queens on d1. It looks like a dull equal endgame; it isn't, if you know where the knight goes.",
-      plan: "Take, trade queens, and the e5 pawn becomes the target. Where White's dark-squared bishop stands decides where your knight goes.",
+      at: "e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 e5",
+      spot: [
+        { title: "A pawn kicks your knight", text: "A White pawn lands on e5 and attacks your f6 knight.", draw: "r:e5f6" },
+        { title: "Queens face to face", text: "Once the d-pawns are traded, the d-file opens and the queens look straight at each other.", draw: "y:d8d1" },
+      ],
+      plan: [
+        { title: "Take, then trade queens", text: "Take on e5 with your d-pawn. If White takes back with the d-pawn, trade queens on d1 with check.", draw: "g:d6e5 y:d8d1" },
+        { title: "Go after the e5 pawn", text: "The pawn left on e5 is far from home. Your knight jumps to g4 and, with the g7 bishop, attacks it.", draw: "b:f6g4 r:e5 y:g7e5" },
+        { title: "Where's White's dark bishop?", text: "If it's on f4, your knight goes to h5 and attacks it. If it's on g5, your e7 pawn is hanging: step the knight back to d7 and keep the queens on.", draw: "y:f4 y:g5 y:e7" },
+      ],
       rules: [
-        { id: "take", when: "e5 hits your knight", then: "...dxe5: take first.", nodes: ["pi-cl-push", "pi-bd3-e5", "pi-bg4-e5", "pi-bc4-e5", "pi-bf4-e5"] },
-        { id: "queens", when: "dxe5, the bishop not on f4 or g5", then: "...Qxd1+, then ...Ng4: knight and g7 bishop hit e5, ...Nc6 adds a third.", nodes: ["pi-cl-qxd1", "pi-cl-kxd1", "pi-bd3-ng4", "pi-cl-h3", "pi-cl-nxf3", "pi-cl-bf4"] },
-        { id: "nxe5", when: "Nxe5 instead of dxe5", then: "Castle: the knight on e5 is the target.", nodes: ["pi-cl-nxe5"] },
-        { id: "c7", when: "Queens off, Nd5 at c7", then: "Guard c7: ...Kd8 (your king is safe without queens).", nodes: ["pi-cl-kd8"] },
-        { id: "bf4", when: "The bishop is on f4", then: "The knight goes to h5, hitting the bishop. e7 is poisoned if Bg5 comes.", nodes: ["pi-bf4-x", "pi-bf4-nh5", "pi-bf4-bg5"] },
-        { id: "bg5", when: "The bishop is on g5, or ...Bg4 pinned on f3", then: "...Nfd7: keep the queens on. If they come off, ...Ng4, and ...Re8 against Bxe7.", nodes: ["pi-bg4-nfd7", "bg-cl-e5", "bg-cl-e5-x", "bg-cl-e5-nxd1", "bg-cl-e5-re8"] },
+        { id: "take", when: "White pushes e5 at your knight", then: "Take it with your d-pawn first.", nodes: ["pi-cl-push", "pi-bd3-e5", "pi-bg4-e5", "pi-bc4-e5", "pi-bf4-e5"] },
+        { id: "queens", when: "White takes back on e5 with the d-pawn, and its dark bishop isn't on f4 or g5", then: "Trade queens with check, then your knight jumps to g4 and attacks the e5 pawn, with more pieces to follow.", nodes: ["pi-cl-qxd1", "pi-cl-kxd1", "pi-bd3-ng4", "pi-cl-h3", "pi-cl-nxf3", "pi-cl-bf4"] },
+        { id: "nxe5", when: "White takes back on e5 with the knight", then: "Castle: the knight on e5 is the target now.", nodes: ["pi-cl-nxe5"] },
+        { id: "c7", when: "The queens are off and a White knight jumps to d5, aiming at c7", then: "Guard c7 with your king on d8. Without queens it's safe in the middle.", nodes: ["pi-cl-kd8"] },
+        { id: "bf4", when: "White's bishop is on f4", then: "Your knight goes to h5 and attacks the bishop. If the bishop moves to g5, your e7 pawn is poisoned.", nodes: ["pi-bf4-x", "pi-bf4-nh5", "pi-bf4-bg5"] },
+        { id: "bg5", when: "White's bishop is on g5, or your bishop is pinning on f3", then: "Knight back to d7 and keep the queens on. If they come off anyway, knight to g4; if the bishop grabs e7, your rook comes to e8.", nodes: ["pi-bg4-nfd7", "bg-cl-e5", "bg-cl-e5-x", "bg-cl-e5-nxd1", "bg-cl-e5-re8"] },
       ],
       nodes: [
         N(
@@ -419,12 +443,19 @@ export const KID_COURSE: Course = {
       id: "pirc-bc4",
       name: "Pirc: Bc4 and the fork trick",
       group: "As Black against 1.e4",
-      spot: "A Pirc with White's bishop on c4, aiming at f7.",
-      plan: "Castle first, so Bxf7+ isn't check. Then, the moment White's next move doesn't guard e4, the fork trick: ...Nxe4, and ...d5 forks bishop and knight.",
+      at: "e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Bc4 O-O O-O",
+      spot: [
+        { title: "A bishop aiming at f7", text: "White's bishop sits on c4, pointed at your f7 pawn.", draw: "r:c4f7" },
+        { title: "e4 hangs by a thread", text: "Only the c3 knight guards e4. That's what makes the fork trick work.", draw: "r:e4 y:c3e4" },
+      ],
+      plan: [
+        { title: "Castle first", text: "With your king on g8, a bishop capture on f7 doesn't come with check.", draw: "y:g8 y:f7" },
+        { title: "The fork trick", text: "Your knight takes on e4; when White takes back, your d-pawn goes to d5 and forks the bishop and the knight. You win the piece back with a good game.", draw: "g:f6e4 g:d6d5 r:c4 r:e4" },
+      ],
       rules: [
-        { id: "castle", when: "Bc4", then: "Castle before anything else.", nodes: ["pi-bc4-oo", "pi-4bc4"] },
-        { id: "fork", when: "You've castled and White plays O-O, Be3, h3 or Bg5", then: "...Nxe4! Nxe4 d5: the pawn forks the c4 bishop and the e4 knight.", nodes: ["pi-fork", "pi-fork-be3", "pi-fork-h3", "pi-fork-bg5"] },
-        { id: "qe2", when: "4.Bc4 and Qe2", then: "...Nc6: hit d4, ...e5 next.", nodes: ["pi-4bc4-qe2"] },
+        { id: "castle", when: "White's bishop comes to c4", then: "Castle before anything else.", nodes: ["pi-bc4-oo", "pi-4bc4"] },
+        { id: "fork", when: "You've castled, and White's next move doesn't guard e4 (castling, a bishop to e3 or g5, the h-pawn)", then: "Take on e4 with your knight; after the recapture, your d-pawn to d5 forks bishop and knight.", nodes: ["pi-fork", "pi-fork-be3", "pi-fork-h3", "pi-fork-bg5"] },
+        { id: "qe2", when: "Bishop on c4 and White's queen comes to e2", then: "Knight to c6, hitting d4, with e5 next.", nodes: ["pi-4bc4-qe2"] },
       ],
       leadsTo: [
         { when: "e5 push", to: "pirc-e5" },
@@ -461,12 +492,20 @@ export const KID_COURSE: Course = {
       id: "pirc-150",
       name: "Pirc: Be3 and Qd2 (the 150 Attack)",
       group: "As Black against 1.e4",
-      spot: "A Pirc with Be3 and Qd2: White wants Bh6 to trade your g7 bishop, long castling and h4-h5.",
-      plan: "Castle anyway and answer the wing attack in the centre or with your own race.",
+      at: "e4 d6 d4 Nf6 Nc3 g6 Be3 Bg7 Qd2",
+      spot: [
+        { title: "Bishop and queen on one line", text: "White's bishop on e3 and queen on d2 both look at h6: White wants to trade off your g7 bishop.", draw: "y:e3h6 r:h6" },
+        { title: "Long castling is coming", text: "White's king will go to c1, and the h-pawn will run up the board.", draw: "r:e1c1 r:h2h4" },
+      ],
+      plan: [
+        { title: "Castle anyway", text: "Your king goes to g8 like always.", draw: "g:e8g8" },
+        { title: "Bishop to h6? Hit the centre", text: "When White's bishop comes to h6, push your e-pawn to e5.", draw: "r:e3h6 g:e7e5" },
+        { title: "Race on the other wing", text: "If White castles long, go for that king: pawns to c6 and b5.", draw: "g:c7c6 g:b7b5 y:c1" },
+      ],
       rules: [
-        { id: "castle", when: "Be3, Qd2 or h3", then: "...Bg7 and castle.", nodes: ["pi-150-bg7", "pi-150-oo", "pi-150-h3"] },
-        { id: "bh6", when: "Bh6", then: "...e5: hit the centre while White trades bishops.", nodes: ["pi-150-e5"] },
-        { id: "race", when: "O-O-O", then: "Race: ...c6 and ...b5 at White's king.", nodes: ["pi-150-ooo"] },
+        { id: "castle", when: "White's bishop comes to e3, the queen to d2, or the h-pawn to h3", then: "Bishop to g7 and castle.", nodes: ["pi-150-bg7", "pi-150-oo", "pi-150-h3"] },
+        { id: "bh6", when: "White's bishop comes to h6", then: "Push your e-pawn to e5: hit the centre while White trades bishops.", nodes: ["pi-150-e5"] },
+        { id: "race", when: "White castles long", then: "Race: pawns to c6 and b5 at White's king.", nodes: ["pi-150-ooo"] },
       ],
       nodes: [
         N("pi-150-bg7", `${PIRC} Be3`, "Bg7", "Pirc: ...Bg7 against Be3", "4.Be3: Qd2 and Bh6 are coming, to trade your bishop and attack.", "Bishop to g7 anyway; when Bh6 comes, you answer in the centre.", "g:f8g7 r:h6", { also: ["c6", "a6"] }),
@@ -489,11 +528,19 @@ export const KID_COURSE: Course = {
       id: "pirc-austrian",
       name: "Pirc: f4, the Austrian",
       group: "As Black against 1.e4",
-      spot: "A Pirc with f4 as well: three pawns side by side on d4, e4 and f4. White wants e5.",
-      plan: "Hit the base of that centre with ...c5. If e5 comes first, step back with ...Nfd7 and still play ...c5.",
+      at: "e4 d6 d4 Nf6 Nc3 g6 f4 Bg7 Nf3",
+      spot: [
+        { title: "Three pawns in a row", text: "White has pawns on d4, e4 and f4.", draw: "y:d4 y:e4 y:f4" },
+        { title: "e5 is coming", text: "The f4 pawn backs up a push to e5 against your knight.", draw: "r:e4e5 r:e5f6" },
+      ],
+      plan: [
+        { title: "Hit the base", text: "Your c-pawn goes to c5 and attacks d4, the bottom of White's chain.", draw: "g:c7c5 r:d4" },
+        { title: "If White takes on c5", text: "Your queen comes to a5: it pins the c3 knight and takes the pawn back.", draw: "g:d8a5 y:a5e1 y:c5" },
+        { title: "If e5 comes first", text: "Step the knight back to d7, then still push c5.", draw: "b:f6d7 g:c7c5" },
+      ],
       rules: [
-        { id: "c5", when: "f4 and Nf3", then: "...Bg7, then ...c5 hits d4. If dxc5, ...Qa5 pins the knight and takes back.", nodes: ["pi-au-bg7", "pi-au-c5", "pi-au-qa5"] },
-        { id: "push", when: "e5 at once", then: "...Nfd7, then ...c5.", nodes: ["pi-au-push", "pi-au-c5x"] },
+        { id: "c5", when: "White plays f4 and a knight to f3", then: "Bishop to g7, then your c-pawn to c5. If White takes on c5, your queen comes to a5.", nodes: ["pi-au-bg7", "pi-au-c5", "pi-au-qa5"] },
+        { id: "push", when: "White pushes e5 straight away", then: "Knight back to d7, then c5.", nodes: ["pi-au-push", "pi-au-c5x"] },
       ],
       nodes: [
         N("pi-au-bg7", `${PIRC} f4`, "Bg7", "Austrian: ...Bg7", "4.f4: the Austrian Attack, the sharpest: e5 is coming.", "Bishop to g7; next, ...c5.", "g:f8g7 r:e5"),
@@ -525,14 +572,22 @@ export const KID_COURSE: Course = {
       id: "pirc-bg5",
       name: "Pirc: Bg5 pins the knight",
       group: "As Black against 1.e4",
-      spot: "A Pirc with Bg5, pinning your f6 knight; often Qd2 and Bh6 next.",
-      plan: "Ask the bishop with ...h6 before Qd2 and Bh6 can trade your g7 bishop. If White already has Nf3, castle and hit e4 with ...d5.",
+      at: "e4 d6 d4 Nf6 Nc3 g6 Bg5 Bg7 Qd2",
+      spot: [
+        { title: "A bishop on your knight", text: "White's bishop on g5 stares at your f6 knight.", draw: "r:g5f6" },
+        { title: "The queen lines up behind", text: "The queen on d2 and the bishop both point at h6: White wants to swap off your g7 bishop.", draw: "y:d2h6 r:h6" },
+      ],
+      plan: [
+        { title: "Ask the bishop", text: "Push your h-pawn to h6. Now the bishop can never use h6.", draw: "g:h7h6 r:g5" },
+        { title: "If it steps back to e3", text: "Your knight jumps to g4 and attacks it again.", draw: "b:f6g4 y:e3" },
+        { title: "With a knight on f3", text: "Castle, and if the queen comes to d2, hit e4 with your d-pawn to d5.", draw: "g:e8g8 g:d6d5" },
+      ],
       rules: [
-        { id: "ask", when: "Bg5 (with or without Bd3)", then: "...Bg7, then ...h6 asks the bishop.", nodes: ["bg-pi-bg7", "bg-pi-h6", "bg-pi-bd3", "bg-cl-bd3"] },
-        { id: "back", when: "The bishop steps back to e3", then: "...Ng4 hits it again.", nodes: ["bg-pi-ng4", "bg-pi-bd3-ng4"] },
-        { id: "bh4", when: "Bh4 keeps the pin", then: "Castle, or ...Nc6 and ...e5: the bishop is far from your king.", nodes: ["bg-pi-oo", "bg-pi-bd3-bh4"] },
-        { id: "nf3", when: "Nf3 and Bg5", then: "Castle; if Qd2, ...d5 hits e4.", nodes: ["bg-cl-oo", "bg-cl-d5"] },
-        { id: "bxf6", when: "Bxf6", then: "Take back (...exf6 keeps the g7 bishop). If e5 hits a bishop on f6, back to g7.", nodes: ["bg-cl-bxf6", "bg-cl-bxf6-e5", "bg-pi-bxf6"] },
+        { id: "ask", when: "White's bishop comes to g5", then: "Bishop to g7, then push the h-pawn to h6 and ask it.", nodes: ["bg-pi-bg7", "bg-pi-h6", "bg-pi-bd3", "bg-cl-bd3"] },
+        { id: "back", when: "The bishop steps back to e3", then: "Your knight jumps to g4 and hits it again.", nodes: ["bg-pi-ng4", "bg-pi-bd3-ng4"] },
+        { id: "bh4", when: "The bishop goes to h4 and keeps the pin", then: "Castle, or bring a knight to c6 and push e5: that bishop is far from your king.", nodes: ["bg-pi-oo", "bg-pi-bd3-bh4"] },
+        { id: "nf3", when: "White has a knight on f3 as well as the bishop on g5", then: "Castle; if White's queen comes to d2, your d-pawn goes to d5.", nodes: ["bg-cl-oo", "bg-cl-d5"] },
+        { id: "bxf6", when: "White takes your f6 knight", then: "Take back, usually with the e-pawn. If a pawn on e5 then hits a bishop on f6, go back to g7.", nodes: ["bg-cl-bxf6", "bg-cl-bxf6-e5", "bg-pi-bxf6"] },
       ],
       leadsTo: [
         { when: "e5 push", to: "pirc-e5" },
@@ -566,13 +621,20 @@ export const KID_COURSE: Course = {
       id: "quiet",
       name: "1.e4 without d4",
       group: "As Black against 1.e4",
-      spot: "White plays 1.e4 but no d4 yet: Nc3, Bc4, d3, Qe2, f4 or 2.Bb5+.",
-      plan: "Same setup, but nobody is fighting for the centre, so it's yours: ...e5 or ...c5. With a bishop on c4, castle before anything else.",
+      at: "e4 d6 Nc3 Nf6 Nf3 g6 d3",
+      spot: [
+        { title: "No d4", text: "White's d-pawn stays home or stops on d3. Nobody is fighting for the middle.", draw: "y:d4 r:d3" },
+        { title: "Watch for a bishop on c4", text: "A bishop on c4 would aim at your f7 pawn.", draw: "y:f1c4 y:c4f7" },
+      ],
+      plan: [
+        { title: "Same setup", text: "Bishop to g7 and castle.", draw: "g:f8g7 g:e8g8" },
+        { title: "Then take the centre", text: "Push your e-pawn to e5: the middle is yours.", draw: "g:e7e5 y:d4" },
+      ],
       rules: [
-        { id: "setup", when: "No d4", then: "...Nf6, ...g6, ...Bg7, castle; then ...e5.", nodes: ["qu-nf6", "qu-g6", "qu-d3", "qu-d3-oo", "qu-d3-e5", "qu-d3-bg5"] },
-        { id: "bc4", when: "A bishop on c4", then: "...Nf6 and ...g6, castle first. If White's f4 leaves e4 with the d3 pawn alone, ...d5.", nodes: ["qu-bc4", "qu-bc4-oo", "qu-bc4-d3", "qu-2bc4", "qu-2bc4-d3", "qu-2bc4-nc3", "qu-f4-d5", "qu-ng5"] },
-        { id: "e5-first", when: "Qe2 or f4 gets e5 ready", then: "...e5 first: take the square before White does.", nodes: ["qu-2bc4-qe2", "qu-f4"] },
-        { id: "bb5", when: "2.Bb5+", then: "...c6 blocks with tempo.", nodes: ["qu-bb5"] },
+        { id: "setup", when: "White plays e4 but no d4", then: "Knight to f6, pawn to g6, bishop to g7, castle; then push e5.", nodes: ["qu-nf6", "qu-g6", "qu-d3", "qu-d3-oo", "qu-d3-e5", "qu-d3-bg5"] },
+        { id: "bc4", when: "White's bishop is on c4", then: "Same setup, castle first. If White then pushes f4 with a pawn on d3, hit back with your d-pawn to d5.", nodes: ["qu-bc4", "qu-bc4-oo", "qu-bc4-d3", "qu-2bc4", "qu-2bc4-d3", "qu-2bc4-nc3", "qu-f4-d5", "qu-ng5"] },
+        { id: "e5-first", when: "White's queen goes to e2, or the f-pawn to f4, getting e5 ready", then: "Push your e-pawn to e5 first, before White can.", nodes: ["qu-2bc4-qe2", "qu-f4"] },
+        { id: "bb5", when: "White checks with a bishop on b5 on move 2", then: "Block with your c-pawn on c6.", nodes: ["qu-bb5"] },
       ],
       leadsTo: [
         { when: "d4 comes", to: "pirc" },
@@ -602,10 +664,17 @@ export const KID_COURSE: Course = {
       id: "kid-setup",
       name: "King's Indian: your setup",
       group: "As Black against 1.d4",
-      spot: "1.d4 Nf6 2.c4: White plays c4 as well as d4. That's the King's Indian proper.",
-      plan: "...g6, ...Bg7, ...d6, castle. White's 5th or 6th move decides which King's Indian it is.",
+      at: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+      spot: [
+        { title: "Three pawns across the middle", text: "White has pawns on c4, d4 and e4. The c4 pawn is what makes it a real King's Indian.", draw: "y:c4 y:d4 y:e4" },
+        { title: "Your fianchetto", text: "Your bishop on g7 looks down the long diagonal at d4 and b2.", draw: "y:g7a1" },
+      ],
+      plan: [
+        { title: "Castle, then strike", text: "Castle, then break with your e-pawn to e5 (or the c-pawn to c5).", draw: "g:e8g8 g:e7e5" },
+        { title: "White's next moves pick the game", text: "A knight to f3 with a bishop to e2, the f-pawn to f3 or f4, the g-pawn to g3: each is its own King's Indian.", draw: "y:g1f3 y:f2f3 y:f2f4 y:g2g3" },
+      ],
       rules: [
-        { id: "setup", when: "1.d4 and 2.c4", then: "...Nf6, ...g6, ...Bg7, ...d6, castle.", nodes: ["setup-1", "setup-2", "setup-3", "setup-4", "setup-5"] },
+        { id: "setup", when: "White plays d4 and c4", then: "Knight to f6, pawn to g6, bishop to g7, pawn to d6, castle.", nodes: ["setup-1", "setup-2", "setup-3", "setup-4", "setup-5"] },
       ],
       leadsTo: [
         { when: "Nf3 and Be2", to: "classical" },
@@ -638,14 +707,22 @@ export const KID_COURSE: Course = {
       id: "classical",
       name: "King's Indian: Classical",
       group: "As Black against 1.d4",
-      spot: "c4, d4, e4 with Nf3 and Be2: White develops normally.",
-      plan: "...e5 hits the centre. When White closes it with d5, it's a race: your knights make way for ...f5 and a kingside storm.",
+      at: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6 d5 Ne7",
+      spot: [
+        { title: "The centre is locked", text: "White's pawn on d5 and yours on e5 block each other: nothing moves in the middle.", draw: "y:d5 y:e5" },
+        { title: "Two wings, two plans", text: "White plays on the queenside, where its pawns point; you play on the kingside, where yours point.", draw: "y:c4c5 y:f7f5" },
+      ],
+      plan: [
+        { title: "Knights out of the way", text: "Your knights step back so the f-pawn can move.", draw: "b:f6d7 y:f7" },
+        { title: "The f-pawn storm", text: "Push the f-pawn to f5, then f4, then the g-pawn: an attack on White's king.", draw: "g:f7f5 g:g6g5" },
+        { title: "Before the centre locks", text: "While White's d-pawn is still on d4, your e5 pawn and a knight on c6 both hit it.", draw: "r:d5 y:e5" },
+      ],
       rules: [
-        { id: "e5", when: "Nf3 and Be2", then: "...e5, then ...Nc6 against O-O.", nodes: ["cl-e5", "cl-nc6"] },
-        { id: "closed", when: "d5 closes the centre", then: "Knight to the kingside (...Ne7, ...Nd7; ...Nh5 against b4), then ...f5, ...f4, ...g5.", nodes: ["cl-ne7", "cl-nd7", "cl-f5-nd3", "cl-f5-f3", "cl-f4", "cl-g5", "cl-nh5"] },
-        { id: "be3", when: "Be3", then: "...Ng4 hits it. If it doesn't go back to g5, punish: Qd2? ...Nxe3, Bc1? or Bd2? ...exd4.", nodes: ["cl-ng4", "cl-qd2", "cl-bc1", "cl-gl-ng4", "cl-gl-bd2"] },
-        { id: "exchange", when: "dxe5", then: "Queens off: ...dxe5, ...Rxd8, ...Re8 unpins.", nodes: ["cl-ex-dxe5", "cl-ex-rxd8", "cl-ex-re8"] },
-        { id: "petrosian", when: "d5 at once (the Petrosian)", then: "...a5, ask with ...h6, then ...Na6-c5.", nodes: ["cl-pet-a5", "cl-pet-h6", "cl-pet-na6"] },
+        { id: "e5", when: "White develops a knight to f3 and a bishop to e2", then: "Push your e-pawn to e5, then a knight to c6 when White castles.", nodes: ["cl-e5", "cl-nc6"] },
+        { id: "closed", when: "White locks the centre with a pawn to d5", then: "Knights to the kingside (e7, then d7; or h5 if White's b-pawn goes to b4), then the f-pawn to f5 and f4, and the g-pawn to g5.", nodes: ["cl-ne7", "cl-nd7", "cl-f5-nd3", "cl-f5-f3", "cl-f4", "cl-g5", "cl-nh5"] },
+        { id: "be3", when: "White's bishop comes to e3", then: "Your knight jumps to g4 and hits it. If it doesn't go back to g5, look for the tactic: the bishop or the d4 pawn drops.", nodes: ["cl-ng4", "cl-qd2", "cl-bc1", "cl-gl-ng4", "cl-gl-bd2"] },
+        { id: "exchange", when: "White trades on e5", then: "Take back, trade queens, and get your rook out of the pin with it on e8.", nodes: ["cl-ex-dxe5", "cl-ex-rxd8", "cl-ex-re8"] },
+        { id: "petrosian", when: "White locks with d5 straight away", then: "Pawn to a5, ask the bishop with h6, then a knight from a6 to c5.", nodes: ["cl-pet-a5", "cl-pet-h6", "cl-pet-na6"] },
       ],
       leadsTo: [
         { when: "You take on d4 instead of ...Nc6", to: "classical-exd4" },
@@ -833,11 +910,18 @@ export const KID_COURSE: Course = {
       id: "classical-exd4",
       name: "King's Indian: Classical with ...exd4",
       group: "As Black against 1.d4",
-      spot: "The Classical, but you trade on d4 (7...exd4 8.Nxd4) instead of letting White close the centre.",
-      plan: "...Re8 hits e4; play for squares and tricks around White's king, not a pawn storm.",
+      at: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O exd4 Nxd4 Re8",
+      spot: [
+        { title: "You opened the centre", text: "You traded on d4: White's knight stands on d4 and your rook has the open e-file.", draw: "y:d4 y:e8e4" },
+        { title: "e4 is the target", text: "Your rook and your knight both look at e4.", draw: "r:e4 y:f6e4" },
+      ],
+      plan: [
+        { title: "Keep hitting e4", text: "If White leaves the e4 pawn loose, take it.", draw: "r:e4 y:e8e4" },
+        { title: "A knight next to White's king", text: "When White props up e4 with a pawn on f3, your knight travels via h5 to f4.", draw: "b:f6h5 b:h5f4" },
+      ],
       rules: [
-        { id: "re8", when: "Nxd4", then: "...Re8 hits e4. If e4 is left loose (Qc2?, Bf4?), ...Nxe4.", nodes: ["ex-re8", "ex-qc2", "ex-bf4"] },
-        { id: "f3", when: "f3 guards e4", then: "...Nc6, trade on d4, ...Nh5-f4 and ...Qg5. Punish Qxd4? and g3?.", nodes: ["ex-nc6", "ex-nxd4", "ex-qxd4", "ex-nh5", "ex-nf4", "ex-qg5", "ex-g3"] },
+        { id: "re8", when: "White takes back on d4 with the knight", then: "Rook to e8 hits e4. If e4 is left loose, take it with the knight.", nodes: ["ex-re8", "ex-qc2", "ex-bf4"] },
+        { id: "f3", when: "White guards e4 with a pawn on f3", then: "Knight to c6 and trade on d4, then the other knight to h5 and f4, and the queen to g5.", nodes: ["ex-nc6", "ex-nxd4", "ex-qxd4", "ex-nh5", "ex-nf4", "ex-qg5", "ex-g3"] },
       ],
       nodes: [
         N(
@@ -946,15 +1030,22 @@ export const KID_COURSE: Course = {
       id: "samisch",
       name: "King's Indian: Sämisch (f3)",
       group: "As Black against 1.d4",
-      spot: "c4, d4, e4 with f3: White props up e4, then Be3, Qd2 and often a kingside pawn storm.",
-      plan: "Don't wait for the storm: castle, then ...c5 hits the centre. If you go ...e5 instead, ...Nh5 and ...f5, with the ...e4 sacrifice.",
+      at: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O Be3",
+      spot: [
+        { title: "A pawn on f3", text: "White's f-pawn on f3 holds up e4, with a bishop on e3 behind it.", draw: "y:f3 y:e4 y:e3" },
+        { title: "A storm is coming", text: "White wants the queen on d2, long castling, and the g- and h-pawns up the board.", draw: "r:g2g4 r:h2h4" },
+      ],
+      plan: [
+        { title: "Strike before the storm", text: "Push your c-pawn to c5 now: hit the centre before White's attack starts.", draw: "g:c7c5 r:d4" },
+        { title: "Or the e5 plan", text: "If you push e5 and White locks it with d5, your knight goes to h5 and the f-pawn to f5.", draw: "g:e7e5 b:f6h5 g:f7f5" },
+      ],
       rules: [
-        { id: "c5", when: "f3", then: "Castle, then ...c5.", nodes: ["sa-oo", "sa-c5"] },
-        { id: "dxc5", when: "dxc5", then: "Take back; queens off and develop for the pawn.", nodes: ["sa-dxc5", "sa-rxd8", "sa-nc6"] },
-        { id: "d5", when: "d5", then: "...e6 opens the centre.", nodes: ["sa-e6"] },
-        { id: "nge2", when: "Nge2", then: "...Nc6.", nodes: ["sa-nge2"] },
-        { id: "e5", when: "...e5 and d5", then: "...a5 and ...Na6; punish Bh6?.", nodes: ["sa-e5-a5", "sa-e5-na6", "sa-e5-bh6"] },
-        { id: "nh5", when: "...e5, d5 and Bd3", then: "...Nh5, ...f5, ...gxf5, ...Nd7, then the ...e4 sacrifice and ...f4.", nodes: ["sa-nh5-f5", "sa-nh5-gxf5", "sa-nh5-nd7", "sa-nh5-e4", "sa-nh5-bxe4", "sa-nh5-f4", "sa-nh5-ne5", "sa-nh5-fxe3"] },
+        { id: "c5", when: "White plays f3 and a bishop to e3", then: "Castle, then push your c-pawn to c5.", nodes: ["sa-oo", "sa-c5"] },
+        { id: "dxc5", when: "White takes on c5", then: "Take back, trade queens, and develop: the pawn comes back.", nodes: ["sa-dxc5", "sa-rxd8", "sa-nc6"] },
+        { id: "d5", when: "White pushes past with d5", then: "Push your e-pawn to e6 and open the centre.", nodes: ["sa-e6"] },
+        { id: "nge2", when: "White's knight goes to e2", then: "Knight to c6.", nodes: ["sa-nge2"] },
+        { id: "e5", when: "You pushed e5 and White locked it with d5", then: "Pawn to a5 and a knight to a6; if White's bishop goes to h6, the e4 pawn can drop.", nodes: ["sa-e5-a5", "sa-e5-na6", "sa-e5-bh6"] },
+        { id: "nh5", when: "You pushed e5, White locked it with d5, and a bishop is on d3", then: "Knight to h5, f-pawn to f5, take back with the g-pawn, knight to d7, then give the e-pawn on e4 and push the f-pawn to f4.", nodes: ["sa-nh5-f5", "sa-nh5-gxf5", "sa-nh5-nd7", "sa-nh5-e4", "sa-nh5-bxe4", "sa-nh5-f4", "sa-nh5-ne5", "sa-nh5-fxe3"] },
       ],
       nodes: [
         N(
@@ -1103,12 +1194,19 @@ export const KID_COURSE: Course = {
       id: "four-pawns",
       name: "King's Indian: Four Pawns (f4)",
       group: "As Black against 1.d4",
-      spot: "c4, d4, e4 and f4: four pawns side by side. White wants e5.",
-      plan: "A centre that big is a target before the pieces back it up: ...c5, ...e6 and open the e-file.",
+      at: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f4 O-O Nf3",
+      spot: [
+        { title: "Four pawns in a row", text: "White's pawns stand on c4, d4, e4 and f4.", draw: "y:c4 y:d4 y:e4 y:f4" },
+        { title: "Not backed up yet", text: "White's bishops are still at home: a centre that big is a target.", draw: "y:f1 y:c1" },
+      ],
+      plan: [
+        { title: "Hit it from the side", text: "Push your c-pawn to c5.", draw: "g:c7c5 r:d4" },
+        { title: "Open the e-file", text: "Against a push to d5, your e-pawn goes to e6, and your rook comes to e8.", draw: "g:e7e6 b:f8e8" },
+      ],
       rules: [
-        { id: "c5", when: "f4", then: "Castle, then ...c5; against d5, ...e6.", nodes: ["fp-oo", "fp-c5", "fp-e6"] },
-        { id: "efile", when: "Be2", then: "...exd5 and ...Re8 on the e-file.", nodes: ["fp-exd5", "fp-re8"] },
-        { id: "e5", when: "e5", then: "...Ne4, or take and ...Ng4 hits e5, then ...Qb6.", nodes: ["fp-ne4", "fp-dxe5", "fp-ng4", "fp-qb6"] },
+        { id: "c5", when: "White plays f4 and a knight to f3", then: "Castle, then push c5; if White pushes d5, push e6.", nodes: ["fp-oo", "fp-c5", "fp-e6"] },
+        { id: "efile", when: "White's bishop goes to e2", then: "Take on d5 and put a rook on e8: the e-file is yours.", nodes: ["fp-exd5", "fp-re8"] },
+        { id: "e5", when: "White pushes e5", then: "Knight to e4, or take and jump to g4 to hit e5, then the queen to b6.", nodes: ["fp-ne4", "fp-dxe5", "fp-ng4", "fp-qb6"] },
       ],
       nodes: [
         N("fp-oo", `${KID} f4`, "O-O", "Four Pawns: castle", "5.f4: the Four Pawns Attack. A huge centre, and e5 is coming.", "Castle first; the next move hits the centre with ...c5.", "g:e8g8 r:e5", { also: ["c5"] }),
@@ -1143,10 +1241,17 @@ export const KID_COURSE: Course = {
       id: "averbakh",
       name: "King's Indian: Averbakh (Be2 and Bg5)",
       group: "As Black against 1.d4",
-      spot: "Be2 and Bg5 before Nf3: the bishop pins your knight and stops ...e5.",
-      plan: "...c5 hits d4 from the side; ask the bishop with ...h6, then ...e6.",
+      at: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Be2 O-O Bg5",
+      spot: [
+        { title: "A bishop before the knight", text: "White's bishop is on g5 while the king's knight is still on g1.", draw: "y:g5 y:g1" },
+        { title: "e5 doesn't work here", text: "After the trades on e5, a White knight jumps to d5 and hits your pinned pieces.", draw: "r:e5 r:d5" },
+      ],
+      plan: [
+        { title: "Hit from the side", text: "Your c-pawn goes to c5 instead.", draw: "g:c7c5 r:d4" },
+        { title: "Ask the bishop, then e6", text: "Push the h-pawn to h6, then the e-pawn to e6.", draw: "g:h7h6 g:e7e6" },
+      ],
       rules: [
-        { id: "c5", when: "Be2 and Bg5", then: "Castle, ...c5 (not ...e5), ...h6, ...e6.", nodes: ["av-oo", "av-c5", "av-h6", "av-e6"] },
+        { id: "c5", when: "White's bishops come to e2 and g5 before the knight goes to f3", then: "Castle, push c5 (not e5), then h6 and e6.", nodes: ["av-oo", "av-c5", "av-h6", "av-e6"] },
       ],
       nodes: [
         N("av-oo", `${KID} Be2`, "O-O", "Averbakh: castle", "5.Be2 without Nf3: Bg5 may be coming.", "Castle: you'll answer Bg5 with ...c5.", "g:e8g8 y:g5", { also: ["e5", "c5"] }),
@@ -1171,11 +1276,18 @@ export const KID_COURSE: Course = {
       id: "fianchetto",
       name: "King's Indian: Fianchetto (g3)",
       group: "As Black against 1.d4",
-      spot: "White fianchettoes too: Nf3, g3, Bg2, a slow game.",
-      plan: "...e5 needs a second guard here: ...Nbd7 first, then ...e5, ...c6 and ...Qb6.",
+      at: "d4 Nf6 c4 g6 Nf3 Bg7 g3 O-O Bg2 d6 O-O",
+      spot: [
+        { title: "White fianchettoes too", text: "White's bishop sits on g2 and the c-pawn is on c4.", draw: "y:g2 y:c4" },
+        { title: "A slow game", text: "Both kings are castled and nobody is attacking yet.", draw: "y:g1 y:g8" },
+      ],
+      plan: [
+        { title: "Prepare e5", text: "Bring a knight to d7 first: here e5 needs a second guard.", draw: "b:b8d7 g:e7e5" },
+        { title: "Then c6 and the queen to b6", text: "After e5, push the c-pawn to c6 and put the queen on b6.", draw: "g:c7c6 g:d8b6" },
+      ],
       rules: [
-        { id: "setup", when: "g3", then: "...Bg7, castle, ...d6.", nodes: ["fi-bg7", "fi-oo", "fi-d6"] },
-        { id: "e5", when: "Both castled", then: "...Nbd7, then ...e5, ...c6, ...Qb6.", nodes: ["fi-nbd7", "fi-e5", "fi-c6", "fi-qb6"] },
+        { id: "setup", when: "White plays a knight to f3 and the g-pawn to g3", then: "Bishop to g7, castle, pawn to d6.", nodes: ["fi-bg7", "fi-oo", "fi-d6"] },
+        { id: "e5", when: "Both sides have castled", then: "Knight to d7, then e5, c6 and the queen to b6.", nodes: ["fi-nbd7", "fi-e5", "fi-c6", "fi-qb6"] },
       ],
       nodes: [
         N("fi-bg7", "d4 Nf6 c4 g6 Nf3", "Bg7", "Fianchetto: ...Bg7", "3.Nf3: no Nc3 yet. White may fianchetto.", "Same setup: ...Bg7, ...O-O, ...d6.", "g:f8g7 y:g7a1"),
@@ -1202,12 +1314,19 @@ export const KID_COURSE: Course = {
       id: "vs-london",
       name: "The London against you (Bf4)",
       group: "As Black against 1.d4",
-      spot: "1.d4 Nf6 2.Bf4 with e3 and Nf3, no c4: the London.",
-      plan: "Same setup, then ...e5, prepared with ...Nbd7 and ...Qe8 because the f4 bishop hits e5. If c4, ...Nh5 hits the bishop.",
+      at: "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 O-O",
+      spot: [
+        { title: "A bishop on f4, no c4", text: "White's bishop is on f4, the pawns on d4 and e3, and the c-pawn hasn't moved.", draw: "y:f4 y:e3 y:c2" },
+        { title: "The bishop watches e5", text: "That bishop looks straight at e5, the square you want.", draw: "r:f4e5" },
+      ],
+      plan: [
+        { title: "Prepare e5", text: "A knight to d7 and the queen to e8, then e5.", draw: "b:b8d7 b:d8e8 g:e7e5" },
+        { title: "If White plays c4", text: "Your knight jumps to h5 and attacks the bishop.", draw: "b:f6h5 r:f4" },
+      ],
       rules: [
-        { id: "setup", when: "Bf4", then: "...g6, ...Bg7, castle, ...d6.", nodes: ["lo-g6", "lo-bg7", "lo-oo", "lo-d6"] },
-        { id: "e5", when: "White castled", then: "...Nbd7, ...Qe8, then ...e5.", nodes: ["lo-nbd7", "lo-qe8", "lo-e5"] },
-        { id: "c4", when: "c4", then: "...Nh5 hits the bishop.", nodes: ["lo-nh5"] },
+        { id: "setup", when: "White's bishop comes to f4", then: "Pawn to g6, bishop to g7, castle, pawn to d6.", nodes: ["lo-g6", "lo-bg7", "lo-oo", "lo-d6"] },
+        { id: "e5", when: "White has castled", then: "Knight to d7, queen to e8, then e5.", nodes: ["lo-nbd7", "lo-qe8", "lo-e5"] },
+        { id: "c4", when: "White pushes the c-pawn to c4", then: "Knight to h5, hitting the bishop.", nodes: ["lo-nh5"] },
       ],
       leadsTo: [
         { when: "c4 and Nc3 later", to: "classical" },
@@ -1248,13 +1367,20 @@ export const KID_COURSE: Course = {
       id: "no-c4",
       name: "1.d4 without c4 (Nc3, Nf3, e3, f3)",
       group: "As Black against 1.d4",
-      spot: "1.d4 and no c4: Nf3, e3, f3, or a knight on c3 that blocks the c-pawn.",
-      plan: "Usual setup. With the knight on c3, ...d5 can never be hit by c4 and it stops e4. Watch c7 when Bf4 and Nb5 come.",
+      at: "d4 Nf6 Nc3 g6 Nf3",
+      spot: [
+        { title: "A knight in front of the c-pawn", text: "White's knight on c3 blocks its own c-pawn: it can't come to c4.", draw: "y:c3 r:c2" },
+        { title: "d5 is safe for you", text: "With no c-pawn to push, a pawn of yours on d5 can never be hit by one.", draw: "y:d5" },
+      ],
+      plan: [
+        { title: "Take d5", text: "Push your d-pawn to d5: it stops e4 for good.", draw: "g:d7d5 r:e4" },
+        { title: "Watch c7", text: "If White's bishop goes to f4 and a knight to b5, both aim at c7: guard it with a knight on a6.", draw: "y:c1f4 y:c3b5 r:c7" },
+      ],
       rules: [
-        { id: "setup", when: "Nf3 or e3", then: "...g6, ...Bg7, castle.", nodes: ["nc-nf3", "nc-e3"] },
-        { id: "d5", when: "f3, or Nc3 with Nf3 or Bf4", then: "...d5: stop e4 for good.", nodes: ["nc-f3", "nc-nf3-d5", "nc-bf4-d5", "nc-bf4-bg7"] },
-        { id: "c7", when: "Nb5 with Bf4", then: "...Na6 guards c7.", nodes: ["nc-na6"] },
-        { id: "e4", when: "Nc3 and e4", then: "...d6: it's a Pirc.", nodes: ["nc-e4"] },
+        { id: "setup", when: "White plays a knight to f3 or the e-pawn to e3", then: "Pawn to g6, bishop to g7, castle.", nodes: ["nc-nf3", "nc-e3"] },
+        { id: "d5", when: "White plays f3, or a knight on c3 with a knight on f3 or a bishop on f4", then: "Push your d-pawn to d5 and stop e4.", nodes: ["nc-f3", "nc-nf3-d5", "nc-bf4-d5", "nc-bf4-bg7"] },
+        { id: "c7", when: "A White knight jumps to b5 with a bishop on f4", then: "A knight on a6 guards c7.", nodes: ["nc-na6"] },
+        { id: "e4", when: "White has a knight on c3 and pushes e4", then: "Pawn to d6: it's a Pirc now.", nodes: ["nc-e4"] },
       ],
       leadsTo: [
         { when: "Nc3 and e4", to: "pirc" },
@@ -1285,12 +1411,19 @@ export const KID_COURSE: Course = {
       id: "tromp",
       name: "Trompowsky: 2.Bg5",
       group: "As Black against 1.d4",
-      spot: "1.d4 Nf6 2.Bg5: the bishop comes out at once and may take your knight.",
-      plan: "...g6 anyway. After Bxf6 exf6 you have the bishop pair and the dark squares: ...Bg7 and ...d5. With Nc3, ...d5 stops e4.",
+      at: "d4 Nf6 Bg5 g6 Bxf6 exf6",
+      spot: [
+        { title: "Bishop for knight, early", text: "White's bishop took your knight: you have both bishops.", draw: "y:f8 y:c8" },
+        { title: "Doubled pawns, but useful", text: "Your pawn on f6 guards e5 and g5, and your dark bishop gets a free diagonal.", draw: "y:f6 y:e5 y:g5" },
+      ],
+      plan: [
+        { title: "Use the dark squares", text: "Bishop to g7, castle, and push your d-pawn to d5.", draw: "g:f8g7 g:d7d5" },
+        { title: "Don't rush the f-pawn", text: "If White builds a big centre with e4, keep your f-pawn back and castle first.", draw: "y:f6 y:e4" },
+      ],
       rules: [
-        { id: "g6", when: "2.Bg5", then: "...g6; if Bxf6, ...exf6.", nodes: ["bg-tromp", "bg-exf6"] },
-        { id: "after", when: "After Bxf6 exf6", then: "...Bg7 and ...d5 (against e3, Bc4 or Nc3). If e4 anyway, ...Bg7 and castle: no ...f5.", nodes: ["bg-tr-e3", "bg-tr-bc4", "bg-tr-nc3x", "bg-tr-e4"] },
-        { id: "nc3", when: "Nc3 and Qd2 (no Bxf6)", then: "...d5, castle against Bh6.", nodes: ["bg-tr-nc3", "bg-tr-qd2", "bg-tr-bh6"] },
+        { id: "g6", when: "White's bishop comes to g5 on move 2", then: "Pawn to g6 anyway. If the bishop takes your knight, take back with the e-pawn.", nodes: ["bg-tromp", "bg-exf6"] },
+        { id: "after", when: "The bishops are traded on f6", then: "Bishop to g7 and push your d-pawn to d5. If White pushes e4 anyway, bishop to g7 and castle; don't push the f-pawn.", nodes: ["bg-tr-e3", "bg-tr-bc4", "bg-tr-nc3x", "bg-tr-e4"] },
+        { id: "nc3", when: "White keeps the bishop and brings a knight to c3 and the queen to d2", then: "Push your d-pawn to d5, and castle when the bishop goes to h6.", nodes: ["bg-tr-nc3", "bg-tr-qd2", "bg-tr-bh6"] },
       ],
       nodes: [
         N("bg-tromp", "d4 Nf6 Bg5", "g6", "2.Bg5: ...g6 anyway", "2.Bg5: the Trompowsky. White may take your knight.", "Same setup: ...g6 and ...Bg7. If Bxf6, ...exf6 gives you the bishop pair and the dark squares.", "g:g7g6 r:g5 y:g7a1", { also: ["d5", "c6", "Ne4"] }),

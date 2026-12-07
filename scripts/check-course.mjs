@@ -72,6 +72,15 @@ const sanOfUci = (fen, uci) => new Chess(fen).move({ from: uci.slice(0, 2), to: 
 
 let bad = 0;
 const fail = (where, what) => (console.error(`${where}: ${what}`), bad++);
+
+/** Text about a position: every move it names can be shown there (squares always can). */
+function readable(where, text, fen) {
+  for (const part of splitSquares(text, { at: fen })) {
+    if (typeof part === "string" || !/^(?:[wb]:)/.test(part.ref)) continue;
+    const needsMove = /^[KQRBN]|^[a-h]x|^[O0]-|^[a-h][1-8][-x]/.test(part.text);
+    if (!part.place?.uci && needsMove) fail(where, `"${part.text}" has no move to show`);
+  }
+}
 const ids = new Set();
 let nodes = 0;
 
@@ -84,13 +93,44 @@ for (const course of COURSES)
     const where = `${course.id}/${chapter.id}`;
     if (chapterIds.has(chapter.id)) fail(where, "duplicate game type id");
     chapterIds.add(chapter.id);
-    if (!chapter.spot || !chapter.plan) fail(where, "no spot or plan");
+    // The typical position, and the cues and ideas drawn on it: plain words whose squares and moves
+    // can all be shown there, and arrows that start on a piece (or where an earlier one ends).
+    const at = new Chess();
+    try {
+      for (const m of chapter.at.split(" ")) at.move(m);
+    } catch {
+      fail(where, `illegal move in at: ${chapter.at}`);
+    }
+    if (!chapter.spot?.length || !chapter.plan?.length) fail(where, "no spot or plan");
+    for (const idea of [...(chapter.spot ?? []), ...(chapter.plan ?? [])]) {
+      const w = `${where} "${idea.title}"`;
+      readable(w, idea.title + ". " + idea.text, at.fen());
+      const ends = new Set();
+      for (const token of idea.draw.split(" ").filter(Boolean)) {
+        const m = token.match(/^([gbry]):([a-h][1-8])([a-h][1-8])?$/);
+        if (!m) {
+          fail(w, `bad drawing "${token}"`);
+          continue;
+        }
+        if (m[3] && !at.get(m[2]) && !ends.has(m[2])) fail(w, `arrow ${token} starts on an empty square`);
+        if (m[3]) ends.add(m[3]);
+      }
+    }
     const inRules = chapter.rules.flatMap((r) => r.nodes);
     for (const n of chapter.nodes) {
       const k = inRules.filter((id) => id === n.id).length;
       if (k !== 1) fail(`${where}/${n.id}`, k ? `in ${k} rules` : "in no rule");
     }
     for (const id of inRules) if (!chapter.nodes.some((n) => n.id === id)) fail(where, `rule names ${id}, not a decision of this game type`);
+    // A rule is shown with each of its decisions, so it has to read at every one of them.
+    for (const r of chapter.rules)
+      for (const id of r.nodes) {
+        const node = chapter.nodes.find((n) => n.id === id);
+        if (!node) continue;
+        const c = new Chess();
+        for (const m of node.path.split(" ")) c.move(m);
+        readable(`${where} rule ${r.id} at ${id}`, `${r.when}. ${r.then}`, c.fen());
+      }
     for (const t of chapter.leadsTo ?? []) if (!allChapterIds.has(t.to)) fail(where, `turns into ${t.to}, which doesn't exist`);
   }
 
