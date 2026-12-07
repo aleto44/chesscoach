@@ -16,12 +16,23 @@ import { chapterColor, courseSeen, SEEN_PLIES, type CourseSeen } from "../openin
  * games are loaded, the game types they meet most come first, each with how often (openings/seen.ts),
  * and "Learn new" starts with those.
  */
-export function CourseMap({ course }: { course: Course }) {
+export function CourseMap({ course: all }: { course: Course }) {
   const progress = useSettings((s) => s.openingCourse);
   const rating = useSettings((s) => settingRating(s, "rapid") ?? START_RATING);
   const [open, setOpen] = useState<string | null>(null);
+  const [side, setSideState] = useState<Side>(savedSide);
+  const setSide = (next: Side) => {
+    setSideState(next);
+    try {
+      localStorage.setItem(SIDE_KEY, next);
+    } catch {
+      // Private mode: not kept.
+    }
+  };
+  // The side filter narrows everything below it, the study buttons too: "Review due" on Black reviews Black.
+  const course = useMemo(() => (side === "all" ? all : { ...all, chapters: all.chapters.filter((ch) => chapterColor(ch) === side) }), [all, side]);
   const { data: games } = useFromGames({ realOnly: true, maxPly: SEEN_PLIES, limit: 300 }, (g) => g);
-  const seen = useMemo(() => (games ? courseSeen(course, games) : null), [games, course]);
+  const seen = useMemo(() => (games ? courseSeen(all, games) : null), [games, all]);
   // Most seen first, sections and game types alike; the written order breaks ties (sort is stable).
   const groups = useMemo(() => {
     const count = (id: string) => seen?.chapters[id]?.games ?? 0;
@@ -48,6 +59,13 @@ export function CourseMap({ course }: { course: Course }) {
   return (
     <div className="course-map">
       <p className="opening-mode-help muted">{course.intro}</p>
+      <div className="segmented opening-side">
+        {SIDES.map(([value, label]) => (
+          <button key={value} className={side === value ? "on" : ""} onClick={() => setSide(value)}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="course-summary">
         <div className="course-bar" aria-label={`${c.known} of ${c.total} known`}>
           <span className="known" style={{ flexGrow: c.known }} />
@@ -83,8 +101,9 @@ export function CourseMap({ course }: { course: Course }) {
       </div>
       {seen && (
         <p className="muted small course-seen-note">
-          Most-played first: sorted by how often each game type came up in your last {seen.totals.white} real games as White and {seen.totals.black} as
-          Black. The count on each card opens the details.
+          Most-played first: sorted by how often each game type came up in your last{" "}
+          {side === "all" ? `${seen.totals.white} real games as White and ${seen.totals.black} as Black` : `${seen.totals[side]} real games as ${side === "white" ? "White" : "Black"}`}.
+          The count on each card opens the details.
         </p>
       )}
       {groups.map((g) => {
@@ -119,6 +138,24 @@ export function CourseMap({ course }: { course: Course }) {
       })}
     </div>
   );
+}
+
+type Side = "all" | "white" | "black";
+const SIDES: [Side, string][] = [
+  ["all", "Both"],
+  ["white", "As White"],
+  ["black", "As Black"],
+];
+/** The side picked last time (a UI choice, so per device). */
+const SIDE_KEY = "cc-repertoire-side";
+function savedSide(): Side {
+  try {
+    const v = localStorage.getItem(SIDE_KEY);
+    if (v === "white" || v === "black" || v === "all") return v;
+  } catch {
+    // Private mode: both sides.
+  }
+  return "all";
 }
 
 function ChapterCard({
