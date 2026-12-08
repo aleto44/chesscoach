@@ -3304,24 +3304,36 @@ button.back-step {
   touch-action: none;
 }
 
-/* Zone view (Zones.tsx, zones.ts): squares each side controls, shaded under the pieces.
-   Classes are zw<white attackers>b<black attackers>, each 0, 1 or 2 (two or more). */
+/* Zone view (Zones.tsx, zones.ts): squares each side controls, as a rounded tile inset in the
+   square (under the pieces), so it reads as a mark on the board, not as another square color.
+   Blue and magenta, which no board theme uses. Classes are zw<white attackers>b<black attackers>,
+   each 0, 1 or 2 (two or more: a stronger tile). */
 :root {
-  --zone-w: 37, 120, 235;
-  --zone-b: 228, 80, 40;
+  --zone-w: 30, 110, 255;
+  --zone-b: 225, 30, 150;
   --zone-free: #2fb36b;
   --zone-net: #d8342a;
 }
-cg-board square.zw1b0 { background: rgba(var(--zone-w), 0.3); }
-cg-board square.zw2b0 { background: rgba(var(--zone-w), 0.52); }
-cg-board square.zw0b1 { background: rgba(var(--zone-b), 0.3); }
-cg-board square.zw0b2 { background: rgba(var(--zone-b), 0.52); }
-cg-board square.zw1b1 { background: linear-gradient(135deg, rgba(var(--zone-w), 0.32) 50%, rgba(var(--zone-b), 0.32) 50%); }
-cg-board square.zw2b1 { background: linear-gradient(135deg, rgba(var(--zone-w), 0.52) 50%, rgba(var(--zone-b), 0.3) 50%); }
-cg-board square.zw1b2 { background: linear-gradient(135deg, rgba(var(--zone-w), 0.3) 50%, rgba(var(--zone-b), 0.52) 50%); }
-cg-board square.zw2b2 { background: linear-gradient(135deg, rgba(var(--zone-w), 0.52) 50%, rgba(var(--zone-b), 0.52) 50%); }
-/* A clicked piece's own zone, and the piece itself. */
-cg-board square.zone-piece { box-shadow: inset 0 0 0 3px rgba(40, 40, 40, 0.55); }
+cg-board square[class*="zw"]::before {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border-radius: 18%;
+  pointer-events: none;
+  --wa: 0;
+  --ba: 0;
+  background: linear-gradient(135deg, rgba(var(--zone-w), var(--wa)) 50%, rgba(var(--zone-b), var(--ba)) 50%);
+}
+cg-board square.zw1b0::before { background: rgba(var(--zone-w), 0.42); box-shadow: inset 0 0 0 2px rgba(var(--zone-w), 0.7); }
+cg-board square.zw2b0::before { background: rgba(var(--zone-w), 0.7); box-shadow: inset 0 0 0 2px rgb(var(--zone-w)); }
+cg-board square.zw0b1::before { background: rgba(var(--zone-b), 0.42); box-shadow: inset 0 0 0 2px rgba(var(--zone-b), 0.7); }
+cg-board square.zw0b2::before { background: rgba(var(--zone-b), 0.7); box-shadow: inset 0 0 0 2px rgb(var(--zone-b)); }
+cg-board square.zw1b1::before { --wa: 0.5; --ba: 0.5; }
+cg-board square.zw2b1::before { --wa: 0.75; --ba: 0.45; }
+cg-board square.zw1b2::before { --wa: 0.45; --ba: 0.75; }
+cg-board square.zw2b2::before { --wa: 0.75; --ba: 0.75; }
+/* A clicked piece: its own square ringed, so it's clear whose zone is showing. */
+cg-board square.zone-piece { box-shadow: inset 0 0 0 4px rgba(255, 215, 0, 0.9); }
 
 /* Around a king: where it can go (green dot), what the other side took away (red ring),
    squares its own pieces block (faint dashes). */
