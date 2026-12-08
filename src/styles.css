@@ -3303,3 +3303,75 @@ button.back-step {
   /* A held finger that drifts would otherwise start a page scroll, which cancels the hold. */
   touch-action: none;
 }
+
+/* Zone view (Zones.tsx, zones.ts): squares each side controls, shaded under the pieces.
+   Classes are zw<white attackers>b<black attackers>, each 0, 1 or 2 (two or more). */
+:root {
+  --zone-w: 37, 120, 235;
+  --zone-b: 228, 80, 40;
+  --zone-free: #2fb36b;
+  --zone-net: #d8342a;
+}
+cg-board square.zw1b0 { background: rgba(var(--zone-w), 0.3); }
+cg-board square.zw2b0 { background: rgba(var(--zone-w), 0.52); }
+cg-board square.zw0b1 { background: rgba(var(--zone-b), 0.3); }
+cg-board square.zw0b2 { background: rgba(var(--zone-b), 0.52); }
+cg-board square.zw1b1 { background: linear-gradient(135deg, rgba(var(--zone-w), 0.32) 50%, rgba(var(--zone-b), 0.32) 50%); }
+cg-board square.zw2b1 { background: linear-gradient(135deg, rgba(var(--zone-w), 0.52) 50%, rgba(var(--zone-b), 0.3) 50%); }
+cg-board square.zw1b2 { background: linear-gradient(135deg, rgba(var(--zone-w), 0.3) 50%, rgba(var(--zone-b), 0.52) 50%); }
+cg-board square.zw2b2 { background: linear-gradient(135deg, rgba(var(--zone-w), 0.52) 50%, rgba(var(--zone-b), 0.52) 50%); }
+/* A clicked piece's own zone, and the piece itself. */
+cg-board square.zone-piece { box-shadow: inset 0 0 0 3px rgba(40, 40, 40, 0.55); }
+
+/* Around a king: where it can go (green dot), what the other side took away (red ring),
+   squares its own pieces block (faint dashes). */
+cg-board square.zk-free::after,
+cg-board square.zk-covered::after,
+cg-board square.zk-blocked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+cg-board square.zk-free::after {
+  background: radial-gradient(circle, var(--zone-free) 0 16%, transparent 17%);
+  box-shadow: inset 0 0 0 3px var(--zone-free);
+}
+cg-board square.zk-covered::after { box-shadow: inset 0 0 0 3px var(--zone-net); }
+cg-board square.zk-blocked::after { outline: 2px dashed rgba(90, 90, 90, 0.6); outline-offset: -4px; }
+
+.zone-wrap { position: relative; display: inline-flex; }
+.zone-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  min-width: 200px;
+  padding: 6px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.zone-menu-title { font-weight: 600; padding: 4px 8px; }
+.topbar .zone-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border: 1px solid transparent;
+  background: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.topbar .zone-menu button.checked { border-color: var(--accent); color: var(--accent); }
+.zone-swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.zone-swatch.w { background: rgba(var(--zone-w), 0.6); }
+.zone-swatch.b { background: rgba(var(--zone-b), 0.6); }
+.zone-swatch.both { background: linear-gradient(135deg, rgba(var(--zone-w), 0.6) 50%, rgba(var(--zone-b), 0.6) 50%); }
+.zone-king { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--border); margin-top: 4px; }
+.zone-help { color: var(--muted); font-size: 12px; padding: 2px 8px 4px; }

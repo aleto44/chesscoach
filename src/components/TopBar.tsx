@@ -14,6 +14,7 @@ import { SettingsDialog } from "./SettingsDialog";
 import { AnalysisButton } from "./Analysis";
 import { VoiceButton } from "./Voice";
 import { DrawButton } from "./DrawMode";
+import { ZoneButton } from "./Zones";
 import { useAnalysis } from "../analysis/layer";
 
 /** App-wide bar: back and home on the left, where you are, then a quick rated game (Play rated) and settings. */
@@ -70,6 +71,7 @@ export function TopBar() {
         <VoiceButton />
         {/* Desktop draws with right-click drag; only the phone app needs the pencil. */}
         {isPhone && <DrawButton />}
+        <ZoneButton />
         <AnalysisButton />
         <button className="primary" onClick={() => setDialog("new")}>
           New game

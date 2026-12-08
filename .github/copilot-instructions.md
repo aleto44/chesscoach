@@ -249,6 +249,17 @@ play up to it). The screen underneath keeps its state; back / Escape returns to 
 where it's allowed: never during a rated game, and on puzzles, drills, endgames and guess-the-move only
 once the position is answered. A new screen with a board adds its case there.
 
+## Zone view
+
+The top bar's zone button (`src/components/Zones.tsx`) shades the squares each side's pieces control
+on every full-size board, for seeing mating nets: `src/chess/zones.ts` counts attackers per square
+(defended pieces and pinned pieces count, pawns by their captures, the other side's king is
+see-through), and marks each king's neighbours as free, covered or blocked. Clicking a piece shows
+its zone alone. It's drawn as Chessground square classes (`zoneClasses` in `Board.tsx`, colors in
+`styles.css`). It's allowed where the analysis board is, plus all through the endgame and opening
+trainers, never in a rated game; the choice is per device (localStorage). `node scripts/check-zones.mjs`
+checks the kings' free squares against chess.js and the mating patterns.
+
 ## The coach and the board
 
 The coach explains with the board, not with move lists. `show_line` and `setup_position` make scenarios

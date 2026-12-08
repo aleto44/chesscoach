@@ -16,6 +16,8 @@ import { useSettings } from "../settings";
 import { useStore } from "../store";
 import { touchNote } from "../touchLog";
 import { useDrawMode } from "./DrawMode";
+import { useZones, useZonesActive } from "./Zones";
+import { pieceZone, zones } from "../chess/zones";
 
 interface Props {
   fen: string;
@@ -113,6 +115,40 @@ function inCheck(fen: string): boolean {
   }
 }
 
+/**
+ * Zone view's shading for a position (classes in styles.css): how many of each side's pieces hit
+ * each square, the kings' escape squares, or with `focus` one piece's zone alone.
+ */
+function zoneClasses(fen: string, show: "both" | "w" | "b", king: boolean, focus: Key | null): Map<Key, string> {
+  const out = new Map<Key, string>();
+  const add = (k: string, c: string) => out.set(k as Key, out.has(k as Key) ? `${out.get(k as Key)} ${c}` : c);
+  let z;
+  try {
+    z = zones(fen);
+  } catch {
+    return out;
+  }
+  const piece = focus ? pieceZone(fen, focus) : null;
+  if (piece) {
+    for (const sq of piece.squares) add(sq, piece.color === "w" ? "zw1b0" : "zw0b1");
+    add(focus!, "zone-piece");
+  } else {
+    const level = (n: number | undefined) => Math.min(n ?? 0, 2);
+    for (const file of "abcdefgh")
+      for (let rank = 1; rank <= 8; rank++) {
+        const sq = file + rank;
+        const w = show === "b" ? 0 : level(z.w.get(sq));
+        const b = show === "w" ? 0 : level(z.b.get(sq));
+        if (w || b) add(sq, `zw${w}b${b}`);
+      }
+  }
+  if (king)
+    // A side's zone is drawn against the other king: that's the net it's building.
+    for (const k of z.kings)
+      if (show === "both" || k.color !== show) for (const s of k.squares) add(s.sq, `zk-${s.status}`);
+  return out;
+}
+
 /** Thin React wrapper around Chessground; chess.js supplies legal destinations. */
 export function Board({
   fen,
@@ -142,6 +178,14 @@ export function Board({
   const peek = useRef<{ fen: string | null; drawings: DrawShape[]; drawnOn: string } | null>(null);
   const [peeking, setPeeking] = useState(false);
   const drawing = useDrawMode((s) => s.on);
+  const zonesActive = useZonesActive() && !preview;
+  const zoneShow = useZones((z) => z.show);
+  const zoneKing = useZones((z) => z.king);
+  const zonesOn = useRef(zonesActive);
+  zonesOn.current = zonesActive;
+  /** Zone view: the piece clicked to see its zone alone, until the position changes. */
+  const [focus, setFocus] = useState<Key | null>(null);
+  useEffect(() => setFocus(null), [fen, zonesActive]);
   // A move being typed on the keyboard; `shake` counts rejected Enters so the box shakes each time.
   const [typed, setTypedState] = useState("");
   const typedRef = useRef("");
@@ -239,7 +283,13 @@ export function Board({
       // Arrows go between any two squares, not just ones a piece could reach.
       drawable: { defaultSnapToValidMove: false },
       // Chessground calls select on every left click / one-finger touch on a square, not on drawing.
-      events: { select: (key) => props.current.onSquare?.(key) },
+      events: {
+        select: (key) => {
+          // Zone view: a click on a piece shows its zone alone; again, or anywhere else, shows them all.
+          if (zonesOn.current && !preview) setFocus((f) => (f !== key && pieceZone(props.current.fen, key) ? key : null));
+          props.current.onSquare?.(key);
+        },
+      },
       movable: {
         free: false,
         showDests: true,
@@ -536,7 +586,7 @@ export function Board({
         shown.current = elsewhere;
       }
       setPeeking(true);
-      cg.set({ highlight: { custom: new Map() } });
+      cg.set({ highlight: { custom: zonesActive ? zoneClasses(elsewhere, zoneShow, zoneKing, null) : new Map() } });
       cg.setAutoShapes(arrows);
       return;
     }
@@ -550,9 +600,11 @@ export function Board({
       cg.set({ animation: { enabled: true } });
       if (drawnOn === props.current.fen) cg.setShapes(drawings);
     }
-    cg.set({ highlight: { custom: new Map(square ? [[square, "chat-hover"]] : []) } });
+    const custom = zonesActive ? zoneClasses(fen, zoneShow, zoneKing, focus) : new Map<Key, string>();
+    if (square) custom.set(square, `${custom.get(square) ?? ""} chat-hover`.trim());
+    cg.set({ highlight: { custom } });
     cg.setAutoShapes([...(shapes ?? []), ...coachShapes, ...typedShapes.current, ...arrows]);
-  }, [hoveredRef, hoveredPlace, fen, shapes, coachArrows]);
+  }, [hoveredRef, hoveredPlace, fen, shapes, coachArrows, zonesActive, zoneShow, zoneKing, focus]);
 
   const choose = (piece: string | null) => {
     const move = promo;
