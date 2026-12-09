@@ -117,7 +117,9 @@ function inCheck(fen: string): boolean {
 
 /**
  * Zone view's shading for a position (classes in styles.css): how many of each side's pieces hit
- * each square, the kings' escape squares, or with `focus` one piece's zone alone.
+ * each square, the kings' escape squares, or with `focus` one piece's zone alone. A side's zone
+ * isn't drawn on its own pieces: defending them is real (the kings' boxes still count it), but
+ * tiles on them read as attacks.
  */
 function zoneClasses(fen: string, show: "both" | "w" | "b", king: boolean, focus: Key | null): Map<Key, string> {
   const out = new Map<Key, string>();
@@ -130,15 +132,16 @@ function zoneClasses(fen: string, show: "both" | "w" | "b", king: boolean, focus
   }
   const piece = focus ? pieceZone(fen, focus) : null;
   if (piece) {
-    for (const sq of piece.squares) add(sq, piece.color === "w" ? "zw1b0" : "zw0b1");
+    for (const sq of piece.squares) if (z.pieces.get(sq) !== piece.color) add(sq, piece.color === "w" ? "zw1b0" : "zw0b1");
     add(focus!, "zone-piece");
   } else {
     const level = (n: number | undefined) => Math.min(n ?? 0, 2);
     for (const file of "abcdefgh")
       for (let rank = 1; rank <= 8; rank++) {
         const sq = file + rank;
-        const w = show === "b" ? 0 : level(z.w.get(sq));
-        const b = show === "w" ? 0 : level(z.b.get(sq));
+        const on = z.pieces.get(sq);
+        const w = show === "b" || on === "w" ? 0 : level(z.w.get(sq));
+        const b = show === "w" || on === "b" ? 0 : level(z.b.get(sq));
         if (w || b) add(sq, `zw${w}b${b}`);
       }
   }

@@ -91,6 +91,8 @@ export interface Zones {
   /** How many of each side's pieces attack each square (only squares with at least one). */
   w: Map<Sq, number>;
   b: Map<Sq, number>;
+  /** Who stands on each occupied square. */
+  pieces: Map<Sq, Side>;
   /** Each king's eight neighbours, from that king's point of view (see KingBox). */
   kings: KingBox[];
 }
@@ -128,7 +130,9 @@ export function zones(fen: string): Zones {
     });
     kings.push({ color: p.color, king: name(i), inCheck: enemy.has(name(i)), squares });
   }
-  return { w: count.w, b: count.b, kings };
+  const pieces = new Map<Sq, Side>();
+  board.forEach((p, i) => p && pieces.set(name(i), p.color));
+  return { w: count.w, b: count.b, pieces, kings };
 }
 
 /** The squares the piece on `sq` attacks (its own zone), or null if the square is empty. */

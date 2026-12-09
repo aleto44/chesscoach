@@ -253,7 +253,7 @@ once the position is answered. A new screen with a board adds its case there.
 
 The top bar's zone button (`src/components/Zones.tsx`) shades the squares each side's pieces control
 on every full-size board, for seeing mating nets: `src/chess/zones.ts` counts attackers per square
-(defended pieces and pinned pieces count, pawns by their captures, the other side's king is
+(defended pieces count for the kings' boxes but get no tile, pinned pieces count, pawns by their captures, the other side's king is
 see-through), and marks each king's neighbours as free, covered or blocked. Clicking a piece shows
 its zone alone; dragging one (or hovering a square after picking it up) shows the zones as they'd be
 with it set down there (`movedFen`). It's drawn as Chessground square classes (`zoneClasses` in `Board.tsx`, colors in
