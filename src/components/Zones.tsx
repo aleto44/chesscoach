@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { create } from "zustand";
 import { useAnalysis, useCanAnalyze } from "../analysis/layer";
 import { useEndgame } from "../endgames/session";
@@ -47,18 +48,29 @@ export function ZoneButton() {
   const opening = useOpening((o) => o !== null);
   const allowed = analyzing || canAnalyze || endgame || opening;
   const { on, show, king } = useZones();
-  const [menu, setMenu] = useState(false);
+  /**
+   * Where the open menu sits (fixed, under the button). It's on the page, not inside the top bar:
+   * on phones the bar scrolls sideways, which would cut off anything that drops out of it.
+   */
+  const [menu, setMenu] = useState<{ top: number; right: number } | null>(null);
   const wrap = useRef<HTMLSpanElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const toggle = () => {
+    if (menu) return setMenu(null);
+    const r = wrap.current!.getBoundingClientRect();
+    setMenu({ top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) });
+  };
 
   useEffect(() => useZones.setState({ allowed }), [allowed]);
   useEffect(() => {
-    if (!allowed) setMenu(false);
+    if (!allowed) setMenu(null);
   }, [allowed]);
   // The menu closes on any press outside it.
   useEffect(() => {
     if (!menu) return;
     const off = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setMenu(false);
+      const t = e.target as Node;
+      if (!wrap.current?.contains(t) && !pop.current?.contains(t)) setMenu(null);
     };
     document.addEventListener("pointerdown", off, true);
     return () => document.removeEventListener("pointerdown", off, true);
@@ -71,11 +83,11 @@ export function ZoneButton() {
     <span className="zone-wrap" ref={wrap}>
       <button
         className={`icon zone-button ${on ? "on" : ""}`}
-        onClick={() => setMenu(!menu)}
+        onClick={toggle}
         title="Zone view: the squares each side's pieces control"
         aria-label="Zone view"
         aria-pressed={on}
-        aria-expanded={menu}
+        aria-expanded={!!menu}
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
           <rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -83,38 +95,41 @@ export function ZoneButton() {
           <circle cx="12" cy="12" r="1.8" fill="currentColor" />
         </svg>
       </button>
-      {menu && (
-        <div className="zone-menu" role="menu">
-          <div className="zone-menu-title">Zone view</div>
-          {(
-            [
-              [null, "Off"],
-              ["both", "Both sides"],
-              ["w", "White's zone"],
-              ["b", "Black's zone"],
-            ] as const
-          ).map(([s, label]) => {
-            const checked = s === null ? !on : on && show === s;
-            return (
-              <button
-                key={label}
-                role="menuitemradio"
-                aria-checked={checked}
-                className={checked ? "checked" : ""}
-                onClick={() => (s === null ? set({ on: false }) : pick(s))}
-              >
-                {s && <span className={`zone-swatch ${s}`} aria-hidden />}
-                {label}
-              </button>
-            );
-          })}
-          <label className="zone-king">
-            <input type="checkbox" checked={king} onChange={(e) => set({ king: e.target.checked })} />
-            King's escape squares
-          </label>
-          <div className="zone-help">Click a piece to see its zone alone.</div>
-        </div>
-      )}
+      {/* On the page, not in the top bar: see `menu`. */}
+      {menu &&
+        createPortal(
+          <div className="zone-menu" role="menu" ref={pop} style={{ top: menu.top, right: menu.right }}>
+            <div className="zone-menu-title">Zone view</div>
+            {(
+              [
+                [null, "Off"],
+                ["both", "Both sides"],
+                ["w", "White's zone"],
+                ["b", "Black's zone"],
+              ] as const
+            ).map(([s, label]) => {
+              const checked = s === null ? !on : on && show === s;
+              return (
+                <button
+                  key={label}
+                  role="menuitemradio"
+                  aria-checked={checked}
+                  className={checked ? "checked" : ""}
+                  onClick={() => (s === null ? set({ on: false }) : pick(s))}
+                >
+                  {s && <span className={`zone-swatch ${s}`} aria-hidden />}
+                  {label}
+                </button>
+              );
+            })}
+            <label className="zone-king">
+              <input type="checkbox" checked={king} onChange={(e) => set({ king: e.target.checked })} />
+              King's escape squares
+            </label>
+            <div className="zone-help">Click a piece to see its zone alone; drag one to see the zones change.</div>
+          </div>,
+          document.body,
+        )}
     </span>
   );
 }

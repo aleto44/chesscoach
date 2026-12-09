@@ -3354,10 +3354,8 @@ cg-board square.zk-blocked::after { outline: 2px dashed rgba(90, 90, 90, 0.6); o
 
 .zone-wrap { position: relative; display: inline-flex; }
 .zone-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 50;
+  position: fixed;
+  z-index: 60;
   min-width: 200px;
   padding: 6px;
   background: var(--panel);
@@ -3370,7 +3368,7 @@ cg-board square.zk-blocked::after { outline: 2px dashed rgba(90, 90, 90, 0.6); o
   gap: 2px;
 }
 .zone-menu-title { font-weight: 600; padding: 4px 8px; }
-.topbar .zone-menu button {
+.zone-menu button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3380,7 +3378,7 @@ cg-board square.zk-blocked::after { outline: 2px dashed rgba(90, 90, 90, 0.6); o
   padding: 6px 8px;
   border-radius: 6px;
 }
-.topbar .zone-menu button.checked { border-color: var(--accent); color: var(--accent); }
+.zone-menu button.checked { border-color: var(--accent); color: var(--accent); }
 .zone-swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; }
 .zone-swatch.w { background: rgba(var(--zone-w), 0.6); }
 .zone-swatch.b { background: rgba(var(--zone-b), 0.6); }
