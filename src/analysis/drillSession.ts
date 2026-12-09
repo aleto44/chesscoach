@@ -24,6 +24,7 @@ import { stopPlans } from "../plans/session";
 import { stopOpening } from "../openings/session";
 import { PIECE_NAMES, type PieceType } from "../chess/material";
 import type { Color } from "../store";
+import { clearCue, cue } from "../puzzles/fx";
 
 /**
  * Loss in review points (see lossPoints) a drill answer may give away: below an inaccuracy. A flat
@@ -34,6 +35,9 @@ const TOLERANCE = 5;
 
 /** How long the position before the opponent's move shows before the move is played. */
 const INTRO_MS = 700;
+
+/** How long a right answer stays on screen (the ✓ over the board) before the next drill, as in puzzle rush. */
+export const DRILL_NEXT_MS = 1200;
 
 /** The opponent's move that led to the drill's position. */
 export interface LeadIn {
@@ -78,6 +82,10 @@ export interface DrillState {
   hint: string | null;
   /** After a wrong answer whose better move wins by what it attacks: the student finds those pieces. */
   quiz?: AttackQuiz | null;
+  /** "Try again" after a miss: the drill was graded at the first try, so this answer isn't. */
+  retried?: boolean;
+  /** When a right answer moves on to the next drill by itself (null: it waits for Next). */
+  autoNextAt?: number | null;
 }
 
 /**
@@ -128,7 +136,7 @@ export function initDrillSession() {
 /** Picks a saved session back up, redoing whatever was in flight when the page went away. */
 function resume(saved: DrillState) {
   const source = saved.source ?? { all: false, tag: null };
-  useDrill.setState({ ...saved, source }, true);
+  useDrill.setState({ ...saved, source, autoNextAt: null }, true);
   const line = saved.line;
   if (saved.status === "loading" || saved.status === "intro" || !line) {
     // Loading with a line on the board: on the way to the next drill (this one is graded).
@@ -142,12 +150,7 @@ function resume(saved: DrillState) {
   if (saved.status === "solving") return autoplay();
   if (saved.status === "checking") {
     // The engine was grading the answer and the grade never got saved: take the move back to replay it.
-    const back = line.sans.length - 1;
-    useDrill.setState({
-      status: "solving",
-      shapes: [],
-      line: { ...line, sans: line.sans.slice(0, back), fens: line.fens.slice(0, back + 1), lastMoves: line.lastMoves.slice(0, back), notes: line.notes.slice(0, back) },
-    });
+    useDrill.setState({ status: "solving", shapes: [], line: takeBack(line) });
     return;
   }
   if (saved.status === "right" && !saved.why && !saved.whyFailed && drill) {
@@ -227,6 +230,12 @@ const current = () => {
   return s && s.queue[s.index];
 };
 
+/** The line without its last move. */
+function takeBack(line: Line): Line {
+  const back = line.sans.length - 1;
+  return { ...line, sans: line.sans.slice(0, back), fens: line.fens.slice(0, back + 1), lastMoves: line.lastMoves.slice(0, back), notes: line.notes.slice(0, back) };
+}
+
 function emptyAt(fen: string): Line {
   return { startFen: fen, sans: [], fens: [fen], lastMoves: [], notes: [] };
 }
@@ -298,6 +307,8 @@ const blank = (queue: Drill[], source: DrillSource): DrillState => ({
   whyFailed: false,
   hint: null,
   quiz: null,
+  retried: false,
+  autoNextAt: null,
 });
 
 /**
@@ -379,7 +390,8 @@ async function begin(index: number) {
     console.warn("no lead-in for the drill", e);
   }
   if (useDrill.getState()?.queue !== s.queue) return;
-  const reset = { index, view: null, message: "", shapes: [], nextDue: null, why: null, whyFailed: false, hint: null, quiz: null };
+  clearCue();
+  const reset = { index, view: null, message: "", shapes: [], nextDue: null, why: null, whyFailed: false, hint: null, quiz: null, retried: false, autoNextAt: null };
   if (!lead) {
     useDrill.setState({ ...reset, line: emptyAt(drill.fen), lead: null, base: 0, status: "solving", startedAt: Date.now() });
     autoplay();
@@ -399,9 +411,37 @@ async function begin(index: number) {
 export const nextDrill = () => {
   const s = useDrill.getState()!;
   // While the next one loads, the board stays put but takes no moves.
-  useDrill.setState({ status: "loading" });
+  useDrill.setState({ status: "loading", autoNextAt: null });
   begin(s.index + 1);
 };
+
+/**
+ * After a miss: takes the wrong move back so the student can find the right one, having read why.
+ * The drill stays graded as missed.
+ */
+export function retryDrill() {
+  const s = useDrill.getState();
+  if (!s?.line || s.status !== "wrong" || s.line.sans.length <= s.base) return;
+  clearCue();
+  useDrill.setState({
+    line: takeBack(s.line),
+    view: null,
+    status: "solving",
+    message: "",
+    shapes: [],
+    why: null,
+    whyFailed: false,
+    hint: null,
+    quiz: null,
+    retried: true,
+    autoNextAt: null,
+  });
+}
+
+/** Keeps a right answer on screen (the student steps back or opens the why): no moving on by itself. */
+export function holdDrill() {
+  if (useDrill.getState()?.autoNextAt) useDrill.setState({ autoNextAt: null });
+}
 
 export async function retireCurrent() {
   const drill = current();
@@ -501,6 +541,7 @@ export async function drillMove(from: Key, to: Key, promotion?: string) {
     const expected = drill.line[ply - s.base];
     if (played.san === expected) {
       useDrill.setState({ shapes: [] });
+      if (ply + 1 - s.base < drill.line.length) cue("correct", to, played.line.fens[ply + 1]);
       autoplay();
       return;
     }
@@ -558,8 +599,22 @@ async function finish(correct: boolean, played: string, message: string) {
   const s = useDrill.getState()!;
   const drill = current()!;
   // A right answer after a hint still shows as right, but is graded (and scheduled) as a miss.
-  const counts = correct && !s.hint;
+  const counts = correct && !s.hint && !s.retried;
   useDrill.setState({ status: correct ? "right" : "wrong", message, correct: s.correct + (counts ? 1 : 0) });
+  const line = s.line;
+  const square = line?.lastMoves[line.lastMoves.length - 1]?.[1];
+  if (line && square) cue(correct ? "solved" : "wrong", square, line.fens[line.sans.length]);
+  if (correct) {
+    // As in puzzle rush: a ✓ and on to the next one. A miss waits, with the reasons, for Next or Try again.
+    const at = Date.now() + DRILL_NEXT_MS;
+    useDrill.setState({ autoNextAt: at });
+    window.setTimeout(() => {
+      const now = useDrill.getState();
+      if (now?.autoNextAt === at && now.index === s.index && now.status === "right") nextDrill();
+    }, DRILL_NEXT_MS);
+  }
+  // Graded at the first try only.
+  if (s.retried) return;
   try {
     const nextDue = await gradeDrill(drill.id, counts, played, Date.now() - s.startedAt);
     if (useDrill.getState()?.index === s.index) useDrill.setState({ nextDue });
@@ -617,7 +672,7 @@ export function quizReveal() {
 export function drillStep(delta: Step) {
   const s = useDrill.getState();
   if (!s?.line) return;
-  useDrill.setState({ view: stepView(s.line.sans.length, s.view, delta) });
+  useDrill.setState({ view: stepView(s.line.sans.length, s.view, delta), autoNextAt: null });
 }
 
 /**

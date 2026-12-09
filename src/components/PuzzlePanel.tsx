@@ -381,8 +381,11 @@ export function CueFrame({
   after,
   frameClass = "puzzle",
   burst = true,
+  rated = true,
   children,
 }: {
+  /** False when no rating will come (drills): the ✓ shows at once instead of waiting for one. */
+  rated?: boolean;
   /** The big ✓ over the board on a solve; the course leaves it out (the badge on the square is enough). */
   burst?: boolean;
   status: string;
@@ -448,7 +451,7 @@ export function CueFrame({
               (rating ? (
                 <RatingBurst key={`r${shown.id}`} before={rating.before} after={rating.after} />
               ) : (
-                waited && (
+                (waited || !rated) && (
                   <div key={`b${shown.id}`} className="cue-burst">
                     ✓
                   </div>
@@ -563,14 +566,14 @@ function RatingTicker({ rating, change, attempts, puzzleId }: { rating: number; 
   );
 }
 
-/** Next, filling up while a solved puzzle waits to move on by itself; a click goes right away. */
-function NextButton({ autoNextAt }: { autoNextAt: number | null }) {
+/** Next, filling up while a solved puzzle (or drill) waits to move on by itself; a click goes right away. */
+export function NextButton({ autoNextAt, onNext = nextPuzzle, ms = AUTO_NEXT_MS }: { autoNextAt: number | null; onNext?: () => void; ms?: number }) {
   // Started late (a re-render mid-wait): the fill picks up where the wait is.
-  const elapsed = autoNextAt ? Math.min(AUTO_NEXT_MS, AUTO_NEXT_MS - (autoNextAt - Date.now())) : 0;
+  const elapsed = autoNextAt ? Math.min(ms, ms - (autoNextAt - Date.now())) : 0;
   return (
-    <button className="primary next-btn" onClick={nextPuzzle}>
+    <button className="primary next-btn" onClick={onNext}>
       {autoNextAt && (
-        <span key={autoNextAt} className="next-fill" style={{ animationDuration: `${AUTO_NEXT_MS}ms`, animationDelay: `${-elapsed}ms` }} />
+        <span key={autoNextAt} className="next-fill" style={{ animationDuration: `${ms}ms`, animationDelay: `${-elapsed}ms` }} />
       )}
       <span className="next-label">Next</span>
     </button>

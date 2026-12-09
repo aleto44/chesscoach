@@ -9,12 +9,15 @@ import {
   drillQuestion,
   drillStep,
   drillTitle,
+  DRILL_NEXT_MS,
   gameMoveSan,
+  holdDrill,
   lessonOf,
   nextDrill,
   quizReveal,
   quizTap,
   retireCurrent,
+  retryDrill,
   startDrills,
   stopDrills,
   useDrill,
@@ -33,6 +36,7 @@ import { formatMoves, lastMoveContext } from "../chess/line";
 import { Modal } from "./GameDialogs";
 import { SquareText } from "./SquareText";
 import { WhyLines } from "./Why";
+import { CueFrame, NextButton } from "./PuzzlePanel";
 
 const KIND_LABEL = {
   mistake: "From your games",
@@ -115,7 +119,15 @@ export function DrillPanel() {
 
         {drill && line ? (
           <>
-            <div className="board-frame drill">
+            <CueFrame
+              frameClass="drill"
+              rated={false}
+              status={s.status === "right" ? "solved" : s.status === "wrong" ? "failed" : s.status}
+              orientation={drill.color}
+              fen={line.fens[ply]}
+              rating={null}
+              after={<BoardSteps onStep={drillStep} disabled={line.sans.length === 0 || !!quiz} />}
+            >
               {quiz ? (
                 <Board
                   fen={quiz.fen}
@@ -140,11 +152,7 @@ export function DrillPanel() {
                   shapes={past ? undefined : shapes}
                 />
               )}
-              <BoardSteps
-                onStep={drillStep}
-                disabled={line.sans.length === 0 || !!quiz}
-              />
-            </div>
+            </CueFrame>
             <StepButtons onStep={drillStep} disabled={line.sans.length === 0 || !!quiz} />
             <div className="drill-feedback">
               <div className={`drill-status ${s.status}`}>
@@ -187,9 +195,11 @@ export function DrillPanel() {
                     <strong>
                       {s.status === "wrong"
                         ? "✗ Not quite."
-                        : s.hint
-                          ? "✓ Right, with a hint (counts as missed)."
-                          : "✓ Correct."}
+                        : s.retried
+                          ? "✓ Right on the second try (counts as missed)."
+                          : s.hint
+                            ? "✓ Right, with a hint (counts as missed)."
+                            : "✓ Correct."}
                     </strong>{" "}
                     <SquareText text={s.message} {...lastMoveContext(line)} />
                     {s.nextDue && (
@@ -210,7 +220,7 @@ export function DrillPanel() {
                   <WhySummary s={s} onOpen={() => setWhyOpen(true)} />
                 )}
               {s.status === "right" && gameMoveSan(drill) && (
-                <WhySummary s={s} onOpen={() => setWhyOpen(true)} right />
+                <WhySummary s={s} onOpen={() => (holdDrill(), setWhyOpen(true))} right />
               )}
             </div>
             {whyOpen && s.why && (
@@ -241,10 +251,14 @@ export function DrillPanel() {
                   Hint
                 </button>
               )}
-              {(s.status === "right" || s.status === "wrong") && (
+              {s.status === "right" && <NextButton autoNextAt={s.autoNextAt ?? null} onNext={nextDrill} ms={DRILL_NEXT_MS} />}
+              {s.status === "wrong" && (
                 <>
                   <button className="primary" onClick={nextDrill}>
                     Next
+                  </button>
+                  <button onClick={retryDrill} title="Takes your move back. The drill still counts as missed.">
+                    Try again
                   </button>
                   {s.status === "wrong" && signedIn && (
                     <button
