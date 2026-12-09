@@ -139,3 +139,42 @@ export function pieceZone(fen: string, sq: Sq): { color: Side; squares: Sq[] } |
   if (!p) return null;
   return { color: p.color, squares: attacksFrom(board, i, seeThrough(board, p.color)).map(name) };
 }
+
+/**
+ * The position with the piece on `from` set down on `to` (whatever stood there taken), for showing
+ * the zones while a piece is dragged over a square. Only the placement matters to zones, so the
+ * rest of the FEN is kept; a pawn reaching the last rank becomes a queen, and castling moves the rook.
+ */
+export function movedFen(fen: string, from: Sq, to: Sq): string {
+  const board = parse(fen);
+  const f = index(from);
+  const t = index(to);
+  const p = board[f];
+  if (!p || f === t) return fen;
+  board[f] = null;
+  board[t] = p.type === "p" && (to[1] === "8" || to[1] === "1") ? { ...p, type: "q" } : p;
+  // En passant: a pawn moving diagonally onto an empty square takes the pawn beside it.
+  if (p.type === "p" && from[0] !== to[0] && !parse(fen)[t]) board[index(to[0] + from[1])] = null;
+  if (p.type === "k" && Math.abs(f - t) === 2) {
+    const rank = from[1];
+    const [rf, rt] = t > f ? ["h", "f"] : ["a", "d"];
+    board[index(rt + rank)] = board[index(rf + rank)];
+    board[index(rf + rank)] = null;
+  }
+  const rows: string[] = [];
+  for (let r = 7; r >= 0; r--) {
+    let row = "";
+    let gap = 0;
+    for (let c = 0; c < 8; c++) {
+      const q = board[r * 8 + c];
+      if (!q) gap++;
+      else {
+        if (gap) row += gap;
+        gap = 0;
+        row += q.color === "w" ? q.type.toUpperCase() : q.type;
+      }
+    }
+    rows.push(row + (gap ? gap : ""));
+  }
+  return [rows.join("/"), ...fen.split(" ").slice(1)].join(" ");
+}

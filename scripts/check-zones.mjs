@@ -2,7 +2,7 @@
 // Each king's free squares must be exactly where chess.js lets that king step (castling aside),
 // and the mating patterns must show a king with nowhere to go.
 import { Chess } from "chess.js";
-import { pieceZone, zones } from "../src/chess/zones.ts";
+import { movedFen, pieceZone, zones } from "../src/chess/zones.ts";
 
 let bad = 0;
 const fail = (msg) => {
@@ -85,6 +85,21 @@ for (const fen of POSITIONS) {
   const pz = pieceZone("4k3/8/8/8/8/8/8/N3K3 w - - 0 1", "a1");
   if (pz?.squares.sort().join(",") !== "b3,c2") fail(`piece zone: knight a1 should hit b3,c2, got ${pz?.squares}`);
   if (pieceZone("4k3/8/8/8/8/8/8/4K3 w - - 0 1", "a1") !== null) fail("piece zone: empty square should be null");
+}
+
+// A dragged piece: the position after setting it down, checked against chess.js's own move.
+for (const [fen, from, to] of [
+  ["r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 2 3", "h5", "f7"],
+  ["4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", "e1", "g1"],
+  ["4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", "e1", "c1"],
+  ["4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5", "d6"],
+  ["4k3/1P6/8/8/8/8/8/4K3 w - - 0 1", "b7", "b8"],
+]) {
+  const c = new Chess(fen);
+  c.move({ from, to, promotion: "q" });
+  const want = c.fen().split(" ")[0];
+  const got = movedFen(fen, from, to).split(" ")[0];
+  if (got !== want) fail(`movedFen ${from}-${to}: got ${got}, want ${want}`);
 }
 
 console.log(bad ? `${bad} problem(s)` : "zones: all good");

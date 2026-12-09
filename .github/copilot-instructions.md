@@ -255,7 +255,8 @@ The top bar's zone button (`src/components/Zones.tsx`) shades the squares each s
 on every full-size board, for seeing mating nets: `src/chess/zones.ts` counts attackers per square
 (defended pieces and pinned pieces count, pawns by their captures, the other side's king is
 see-through), and marks each king's neighbours as free, covered or blocked. Clicking a piece shows
-its zone alone. It's drawn as Chessground square classes (`zoneClasses` in `Board.tsx`, colors in
+its zone alone; dragging one (or hovering a square after picking it up) shows the zones as they'd be
+with it set down there (`movedFen`). It's drawn as Chessground square classes (`zoneClasses` in `Board.tsx`, colors in
 `styles.css`). It's allowed where the analysis board is, plus all through the endgame and opening
 trainers, never in a rated game; the choice is per device (localStorage). `node scripts/check-zones.mjs`
 checks the kings' free squares against chess.js and the mating patterns.

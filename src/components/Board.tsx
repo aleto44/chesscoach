@@ -17,7 +17,7 @@ import { useStore } from "../store";
 import { touchNote } from "../touchLog";
 import { useDrawMode } from "./DrawMode";
 import { useZones, useZonesActive } from "./Zones";
-import { pieceZone, zones } from "../chess/zones";
+import { movedFen, pieceZone, zones } from "../chess/zones";
 
 interface Props {
   fen: string;
@@ -185,7 +185,54 @@ export function Board({
   zonesOn.current = zonesActive;
   /** Zone view: the piece clicked to see its zone alone, until the position changes. */
   const [focus, setFocus] = useState<Key | null>(null);
-  useEffect(() => setFocus(null), [fen, zonesActive]);
+  /**
+   * Zone view while a piece is dragged (or picked up and the mouse is over a square it can go to):
+   * the zones as they'd be with it set down there, so the student sees what a move covers before playing it.
+   */
+  const [ghost, setGhost] = useState<{ from: Key; to: Key } | null>(null);
+  const ghostRef = useRef(ghost);
+  ghostRef.current = ghost;
+  useEffect(() => {
+    setFocus(null);
+    setGhost(null);
+  }, [fen, zonesActive]);
+  useEffect(() => {
+    if (!zonesActive) return;
+    const place = (next: { from: Key; to: Key } | null) => {
+      const g = ghostRef.current;
+      if (g?.from !== next?.from || g?.to !== next?.to) setGhost(next);
+    };
+    // Chessground follows the pointer in its own document listeners, registered first, so its
+    // drag position is already up to date here.
+    const move = (e: MouseEvent | TouchEvent) => {
+      const cg = api.current;
+      if (!cg || peek.current) return place(null);
+      const cur = cg.state.draggable.current;
+      let from: Key | undefined;
+      let pos: [number, number] | undefined;
+      if (cur?.started) {
+        from = cur.orig;
+        pos = cur.pos;
+      } else if (cg.state.selected && "clientX" in e) {
+        from = cg.state.selected;
+        pos = [e.clientX, e.clientY];
+      }
+      const to = from && pos ? cg.getKeyAtDomPos(pos) : undefined;
+      const dests = from ? [...(cg.state.movable.dests?.get(from) ?? []), ...(cg.state.premovable.dests ?? [])] : [];
+      place(from && to && to !== from && dests.includes(to) ? { from, to } : null);
+    };
+    const up = () => place(null);
+    document.addEventListener("mousemove", move, { passive: true });
+    document.addEventListener("touchmove", move, { passive: true });
+    document.addEventListener("mouseup", up);
+    document.addEventListener("touchend", up);
+    return () => {
+      document.removeEventListener("mousemove", move);
+      document.removeEventListener("touchmove", move);
+      document.removeEventListener("mouseup", up);
+      document.removeEventListener("touchend", up);
+    };
+  }, [zonesActive]);
   // A move being typed on the keyboard; `shake` counts rejected Enters so the box shakes each time.
   const [typed, setTypedState] = useState("");
   const typedRef = useRef("");
@@ -600,11 +647,15 @@ export function Board({
       cg.set({ animation: { enabled: true } });
       if (drawnOn === props.current.fen) cg.setShapes(drawings);
     }
-    const custom = zonesActive ? zoneClasses(fen, zoneShow, zoneKing, focus) : new Map<Key, string>();
+    const custom = !zonesActive
+      ? new Map<Key, string>()
+      : ghost
+        ? zoneClasses(movedFen(fen, ghost.from, ghost.to), zoneShow, zoneKing, null)
+        : zoneClasses(fen, zoneShow, zoneKing, focus);
     if (square) custom.set(square, `${custom.get(square) ?? ""} chat-hover`.trim());
     cg.set({ highlight: { custom } });
     cg.setAutoShapes([...(shapes ?? []), ...coachShapes, ...typedShapes.current, ...arrows]);
-  }, [hoveredRef, hoveredPlace, fen, shapes, coachArrows, zonesActive, zoneShow, zoneKing, focus]);
+  }, [hoveredRef, hoveredPlace, fen, shapes, coachArrows, zonesActive, zoneShow, zoneKing, focus, ghost]);
 
   const choose = (piece: string | null) => {
     const move = promo;
