@@ -210,3 +210,33 @@
     max-width: calc(100vw - 16px);
   }
 }
+
+/* Zone view's off button on phones (Zones.tsx ZoneOff): draw mode's size and place, above its
+   buttons when both are on. */
+.zone-float {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--sheet-h, 0px) + 16px + env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+}
+.zone-float.raised {
+  bottom: calc(var(--sheet-h, 0px) + 16px + 56px + 14px + env(safe-area-inset-bottom, 0px));
+}
+.zone-float button {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--accent);
+  color: var(--panel, #222);
+  border: 2px solid var(--accent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  touch-action: manipulation;
+}
+.zone-float button:active {
+  background: var(--panel, #222);
+  color: var(--accent);
+}

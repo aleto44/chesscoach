@@ -27,7 +27,7 @@ document.addEventListener(
   (e) => {
     if (!useDrawMode.getState().on) return;
     const at = e.target as Element | null;
-    if (at?.closest?.(".cg-wrap, .draw-button, .draw-float")) return;
+    if (at?.closest?.(".cg-wrap, .draw-button, .draw-float, .zone-float")) return;
     setDrawMode(false);
   },
   { capture: true },

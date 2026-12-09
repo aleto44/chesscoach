@@ -258,7 +258,8 @@ see-through), and marks each king's neighbours as free, covered or blocked. Clic
 its zone alone; dragging one (or hovering a square after picking it up) shows the zones as they'd be
 with it set down there (`movedFen`). It's drawn as Chessground square classes (`zoneClasses` in `Board.tsx`, colors in
 `styles.css`). It's allowed where the analysis board is, plus all through the endgame and opening
-trainers, never in a rated game; the choice is per device (localStorage). `node scripts/check-zones.mjs`
+trainers, never in a rated game; the choice is per device (localStorage). On phones, while it's on, a big button low on the right
+(by the thumb, like draw mode's stop) turns it off. `node scripts/check-zones.mjs`
 checks the kings' free squares against chess.js and the mating patterns.
 
 ## The coach and the board

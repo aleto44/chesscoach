@@ -4,6 +4,8 @@ import { create } from "zustand";
 import { useAnalysis, useCanAnalyze } from "../analysis/layer";
 import { useEndgame } from "../endgames/session";
 import { useOpening } from "../openings/session";
+import { isPhone } from "../backend";
+import { useDrawMode } from "./DrawMode";
 
 /**
  * Zone view: the top bar's eye. Shades the squares each side's pieces control on every board
@@ -130,6 +132,26 @@ export function ZoneButton() {
           </div>,
           document.body,
         )}
+      {isPhone && on && !menu && createPortal(<ZoneOff />, document.body)}
     </span>
+  );
+}
+
+/**
+ * Phones: while zones show, a big button low on the right, under the thumb, turns them off, like
+ * draw mode's stop button. Above draw mode's buttons when both are on.
+ */
+function ZoneOff() {
+  const drawing = useDrawMode((d) => d.on);
+  return (
+    <div className={`zone-float ${drawing ? "raised" : ""}`}>
+      <button onClick={() => useZones.setState({ on: false })} title="Turn zone view off" aria-label="Turn zone view off">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden>
+          <rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <rect x="7.5" y="7.5" width="9" height="9" fill="currentColor" opacity="0.55" />
+          <path d="M4 20L20 4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      </button>
+    </div>
   );
 }
