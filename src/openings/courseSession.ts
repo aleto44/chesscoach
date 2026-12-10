@@ -40,6 +40,11 @@ export interface CourseRun {
   caught: { san: string; share: number; eval: number; answerEval: number; watch?: string } | null;
   /** A move the course also accepts (or the engine rates as good), played instead of its answer. */
   other: string | null;
+  /**
+   * Where the student left the course's moves (the answer, or a later move of the point played out)
+   * and the course's move there, so the verdict names that move, not always the first.
+   */
+  asked?: { fen: string; san: string } | null;
   /** The engine on the student's wrong move and the answer, the student's view. */
   evals: { played: number; answer: number } | null;
   tally: { right: number; wrong: number };
@@ -115,7 +120,7 @@ function load(run: CourseRun, keep = false) {
       detour: null,
       course: keep
         ? { ...run, caught: null, evals: null, autoNextAt: null }
-        : { ...run, first: null, hints: 0, caught: null, other: null, evals: null, autoNextAt: null },
+        : { ...run, first: null, hints: 0, caught: null, other: null, asked: null, evals: null, autoNextAt: null },
     },
     true,
   );
@@ -211,9 +216,12 @@ export async function courseMove(from: Key, to: Key, promotion?: string) {
     console.error("course move check failed", e);
   }
   if (get()?.line !== line) return;
+  const asked = { fen, san: expected };
   // As good by the engine, but not the course's move: no step forward, so the course's move comes back soon.
-  if (!evals || evals.answer - evals.played <= CLOSE) return finish(line, "hinted", played.san);
-  miss(line, fen, expected, played.san, evals);
+  // Past the answer (a move of the point played out), the answer was right: that's the grade.
+  if (!evals || evals.answer - evals.played <= CLOSE)
+    return finish(line, k === 0 ? "hinted" : run.hints > 0 ? "hinted" : "right", played.san, asked);
+  miss(line, asked, played.san, evals);
 }
 
 /** The expected move: on to the opponent's next move of the point, or the decision is done. */
@@ -265,12 +273,12 @@ function settle(result: "right" | "hinted" | "wrong", played?: string) {
  * the frame lighting up, the sound) and on to the next one by itself, unless the student steps
  * through the moves meanwhile or presses Next. Anything else waits for Next, so the card gets read.
  */
-function finish(line: Line, result: "right" | "hinted" | "wrong", other: string | null) {
+function finish(line: Line, result: "right" | "hinted" | "wrong", other: string | null, asked: CourseRun["asked"] = null) {
   const run = settle(result);
   const clean = run.first === "right" && !other;
   const wait = learning(run) ? LEARN_NEXT_MS : COURSE_NEXT_MS;
   const autoNextAt = clean ? Date.now() + wait : null;
-  set({ line, status: "done", message: "", shapes: [], course: { ...run, other, autoNextAt } });
+  set({ line, status: "done", message: "", shapes: [], course: { ...run, other, asked, autoNextAt } });
   const ply = line.sans.length;
   const mine = studentMoved(line);
   if (mine) cue(clean ? "solved" : "correct", mine, line.fens[ply]);
@@ -295,11 +303,11 @@ export function holdCourse() {
   if (run?.autoNextAt) set({ course: { ...run, autoNextAt: null } });
 }
 
-function miss(line: Line, fen: string, expected: string, played: string, evals: { played: number; answer: number }) {
+function miss(line: Line, asked: { fen: string; san: string }, played: string, evals: { played: number; answer: number }) {
   const run = settle("wrong", played);
   const mine = studentMoved(line);
   if (mine) cue("wrong", mine, line.fens[line.sans.length]);
-  set({ line, status: "off", message: "", shapes: arrowTo(fen, expected), course: { ...run, evals, other: played } });
+  set({ line, status: "off", message: "", shapes: arrowTo(asked.fen, asked.san), course: { ...run, evals, other: played, asked } });
 }
 
 /** The student walked into a pitfall: its punishment is played out on the board, move by move. */

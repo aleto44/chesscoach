@@ -276,12 +276,15 @@ function Status({
       </>
     );
   }
+  // Where the student left the course's moves: the answer, or a later move of the point played out.
+  const asked = run.asked ?? { fen: ctx.at, san: node.answer };
+  const askedMove = `${moveNo(asked.fen)}${asked.san}`;
   if (s.status === "off" && run.evals)
     return (
       <>
         <strong>✗ </strong>
-        <SquareText text={run.other ?? ""} at={ctx.at} /> costs something here: {evalText(run.evals.played)} against {evalText(run.evals.answer)} for{" "}
-        <SquareText text={node.answer} at={ctx.at} />. The arrow shows it.
+        <SquareText text={`${moveNo(asked.fen)}${run.other ?? ""}`} at={asked.fen} /> costs something here: {evalText(run.evals.played)} against {evalText(run.evals.answer)} for{" "}
+        <SquareText text={askedMove} at={asked.fen} />. The arrow shows it.
       </>
     );
   if (s.status === "done") {
@@ -301,7 +304,9 @@ function Status({
         <strong>{run.other ? "≈ " : "✓ "}</strong>
         {verdict ?? (
           <>
-            <SquareText text={run.other!} at={ctx.at} /> is good too. The course plays <SquareText text={node.answer} at={ctx.at} />
+            <SquareText text={`${moveNo(asked.fen)}${run.other!}`} at={asked.fen} /> is good too. The course plays{" "}
+            <SquareText text={askedMove} at={asked.fen} />
+            {asked.san !== node.answer ? " there" : ""}
             {run.first === "hinted" ? ": it comes back soon, so that one sticks." : ", and the idea is the same."}
           </>
         )}
