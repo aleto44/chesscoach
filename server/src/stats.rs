@@ -259,7 +259,7 @@ pub fn db_training_games(db: State<Db>, real_only: bool, max_ply: Option<i64>, l
     let games = rows(
         &conn,
         "SELECT g.id, date(g.started_at) AS date, g.mode, g.student_color AS color, g.result, g.opening_name AS openingName,
-                g.source, g.opponent_rating AS opponentRating
+                g.source, g.opponent_rating AS opponentRating, g.opponent_name AS opponentName
          FROM games g
          WHERE g.result IS NOT NULL AND g.analyzed_at IS NOT NULL AND g.student_color IN ('white', 'black')
            AND (?1 = 0 OR g.mode = 'rated')

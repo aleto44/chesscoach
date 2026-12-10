@@ -34,6 +34,14 @@ export function CourseMap({ course: all }: { course: Course }) {
   const course = useMemo(() => (side === "all" ? all : { ...all, chapters: all.chapters.filter((ch) => chapterColor(ch) === side) }), [all, side]);
   const { data: games } = useFromGames({ realOnly: true, maxPly: SEEN_PLIES, limit: 300 }, (g) => g);
   const seen = useMemo(() => (games ? courseSeen(all, games) : null), [games, all]);
+  // The same counts from the games against the student's rival (setting `rival`), for a tag of their own.
+  const rival = useSettings((s) => s.rival.trim());
+  const rivalSeen = useMemo(() => {
+    if (!games || !rival) return null;
+    const name = rival.toLowerCase();
+    const theirs = games.filter((g) => g.opponentName?.toLowerCase() === name);
+    return theirs.length ? courseSeen(all, theirs) : null;
+  }, [games, all, rival]);
   // Most seen first, sections and game types alike; the written order breaks ties (sort is stable).
   const groups = useMemo(() => {
     const count = (id: string) => seen?.chapters[id]?.games ?? 0;
@@ -105,6 +113,7 @@ export function CourseMap({ course: all }: { course: Course }) {
           Most-played first: sorted by how often each game type came up in your last{" "}
           {side === "all" ? `${seen.totals.white} real games as White and ${seen.totals.black} as Black` : `${seen.totals[side]} real games as ${side === "white" ? "White" : "Black"}`}.
           The count on each card opens the details.
+          {rivalSeen && ` The red tag counts your ${rivalSeen.totals.white + rivalSeen.totals.black} games against ${rival}.`}
         </p>
       )}
       {groups.map((g) => {
@@ -125,6 +134,7 @@ export function CourseMap({ course: all }: { course: Course }) {
                   onGo={go}
                   rating={rating}
                   seen={seen}
+                  rival={rivalSeen ? { name: rival, seen: rivalSeen } : null}
                 />
               ))}
             </div>
@@ -167,6 +177,7 @@ function ChapterCard({
   onGo,
   rating,
   seen,
+  rival,
 }: {
   course: Course;
   chapter: CourseChapter;
@@ -175,9 +186,13 @@ function ChapterCard({
   onGo: (id: string) => void;
   rating: number;
   seen: CourseSeen | null;
+  /** The same counts from the games against the student's rival only. */
+  rival: { name: string; seen: CourseSeen } | null;
 }) {
   const progress = useSettings((s) => s.openingCourse);
-  const [stats, setStats] = useState(false);
+  const [stats, setStats] = useState<"all" | "rival" | null>(null);
+  const rivalGames = rival?.seen.chapters[chapter.id]?.games ?? 0;
+  const rivalTotal = rival ? rival.seen.totals[chapterColor(chapter)] : 0;
   const games = seen?.chapters[chapter.id]?.games ?? 0;
   const total = seen ? seen.totals[chapterColor(chapter)] : 0;
   const known = chapter.nodes.filter((n) => masteryOf(progress[n.id]) === "known").length;
@@ -193,17 +208,32 @@ function ChapterCard({
           {known}/{chapter.nodes.length} known
         </span>
       </button>
-      {seen && total > 0 ? (
-        <button
-          className={`course-seen ${games ? "" : "none"} ${stats ? "on" : ""}`}
-          onClick={() => setStats(!stats)}
-          aria-expanded={stats}
-          title="How often this came up in your real games"
-        >
-          {games ? `seen in ${games}/${total}` : "not seen"}
-        </button>
+      {(seen && total > 0) || (rival && rivalTotal > 0) ? (
+        <div className="course-seen-row">
+          {seen && total > 0 && (
+            <button
+              className={`course-seen ${games ? "" : "none"} ${stats === "all" ? "on" : ""}`}
+              onClick={() => setStats(stats === "all" ? null : "all")}
+              aria-expanded={stats === "all"}
+              title="How often this came up in your real games"
+            >
+              {games ? `seen in ${games}/${total}` : "not seen"}
+            </button>
+          )}
+          {rival && rivalTotal > 0 && (
+            <button
+              className={`course-seen rival ${rivalGames ? "" : "none"} ${stats === "rival" ? "on" : ""}`}
+              onClick={() => setStats(stats === "rival" ? null : "rival")}
+              aria-expanded={stats === "rival"}
+              title={`How often this came up in your games against ${rival.name}`}
+            >
+              vs {rival.name} {rivalGames}/{rivalTotal}
+            </button>
+          )}
+        </div>
       ) : null}
-      {stats && seen && <SeenStats chapter={chapter} seen={seen} />}
+      {stats === "all" && seen && <SeenStats chapter={chapter} seen={seen} />}
+      {stats === "rival" && rival && <SeenStats chapter={chapter} seen={rival.seen} against={rival.name} />}
       {soonest && (
         <span className="muted small">
           {learning.length} learning · next review {dueText(soonest)}
@@ -245,22 +275,23 @@ function ChapterCard({
 }
 
 /** A game type's numbers from the student's real games: how often, how it went, and each decision reached. */
-function SeenStats({ chapter, seen }: { chapter: CourseChapter; seen: CourseSeen }) {
+function SeenStats({ chapter, seen, against }: { chapter: CourseChapter; seen: CourseSeen; against?: string }) {
   const color = chapterColor(chapter);
   const total = seen.totals[color];
   const c = seen.chapters[chapter.id];
   const reached = chapter.nodes.filter((n) => seen.nodes[n.id]?.reached);
   const pct = c ? Math.round((100 * c.games) / total) : 0;
   const side = color === "white" ? "White" : "Black";
+  const games = against ? `your ${total} games against ${against} as ${side}` : `your last ${total} real games as ${side}`;
   return (
     <div className="course-seen-stats small">
       {c ? (
         <p>
-          Seen in {c.games} of your last {total} real games as {side} ({pct}%): won {c.won}, drew {c.drawn}, lost {c.lost}. Last on{" "}
+          Seen in {c.games} of {games} ({pct}%): won {c.won}, drew {c.drawn}, lost {c.lost}. Last on{" "}
           {new Date(c.last + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}.
         </p>
       ) : (
-        <p>None of your last {total} real games as {side} ended up here.</p>
+        <p>None of {games} ended up here.</p>
       )}
       {reached.length > 0 && (
         <>

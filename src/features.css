@@ -3311,6 +3311,24 @@ button.link {
   background: var(--accent);
   color: var(--panel);
 }
+/* The same count from the games against the student's rival (setting `rival`), beside it. */
+.course-seen-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.course-seen.rival {
+  border-color: var(--error);
+  color: var(--error);
+}
+.course-seen.rival.none {
+  border-color: var(--border);
+  color: var(--muted);
+}
+.course-seen.rival.on {
+  background: var(--error);
+  color: var(--panel);
+}
 .course-seen-stats p {
   margin: 0 0 6px;
   line-height: 1.4;

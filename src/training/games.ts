@@ -32,6 +32,8 @@ export interface TrainingGame {
   openingName: string | null;
   source: string | null;
   opponentRating: number | null;
+  /** The opponent's account name, for imported games. */
+  opponentName: string | null;
   moves: TrainingMove[];
 }
 

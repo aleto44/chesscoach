@@ -144,6 +144,16 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           by itself. Never in rated games.
         </span>
       </label>
+      <label className="field">
+        <span>Rival</span>
+        <input
+          type="text"
+          defaultValue={settings.rival}
+          placeholder="chess.com or Lichess username"
+          onBlur={(e) => e.target.value.trim() !== settings.rival && saveSetting("rival", e.target.value.trim())}
+        />
+        <span className="muted small">My repertoire tags each game type with how often it came up in your imported games against them.</span>
+      </label>
       <ServerAccess />
       <StartupTimes />
       <footer>

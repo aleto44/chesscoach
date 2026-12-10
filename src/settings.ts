@@ -62,6 +62,8 @@ export interface Settings {
   guessBest: Record<string, number>;
   /** Legacy opening trainer: how many times each line has come up, by its moves (openings/training.ts). */
   openingSeen: Record<string, number>;
+  /** The student's rival's chess.com / Lichess name: My repertoire tags how each game type went against them; "" = none. */
+  rival: string;
 }
 
 const DEFAULTS: Settings = {
@@ -94,6 +96,7 @@ const DEFAULTS: Settings = {
   endgameRecords: {},
   guessBest: {},
   openingSeen: {},
+  rival: "dmsdennis",
 };
 
 /** The setting each rating pool lives in (rating_key in server/src/db.rs). */
