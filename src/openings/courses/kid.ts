@@ -55,10 +55,9 @@ export const KID_COURSE: Course = {
         { title: "White's 4th move tells you which Pirc", text: "A knight to f3, a bishop to e3, c4 or g5, or the f-pawn to f4: each is its own game type.", draw: "y:g1f3 y:c1e3 y:f1c4 y:c1g5 y:f2f4" },
       ],
       rules: [
-        { id: "setup", when: "White opens with the e-pawn", then: "Pawn to d6, knight to f6 (hitting e4), pawn to g6. White's 4th move decides the rest.", nodes: ["pi-d6", "pi-nf6", "pi-g6", "pi-nf3-nf6", "pi-4bd3"] },
+        { id: "setup", when: "White opens with the e-pawn", then: "Pawn to d6, knight to f6 (hitting e4), pawn to g6. White's 4th move decides the rest.", nodes: ["pi-d6", "pi-nf6", "pi-g6", "pi-nf3-nf6", "pi-4bd3", "pi-3f3", "pi-3qd3"] },
         { id: "loose-e4", when: "White develops something else instead of guarding e4 with a knight on c3", then: "Take the e4 pawn with your knight.", nodes: ["pi-3nf3", "pi-3bc4", "pi-3bc4-qe2", "pi-3bf4", "pi-bc4q"] },
         { id: "early-e5", when: "White pushes the e-pawn to e5 on move 3, before it's backed up", then: "Take it with your d-pawn, trade queens with check, and your knight goes to g4 to win the e5 pawn. Then look at f2.", nodes: ["pi-e5", "pi-e5-nf3", "pi-e5-kbf4", "pi-e5-ke1nf3", "pi-e5-bf4", "pi-e5-nc3"] },
-        { id: "odd", when: "White guards e4 with a pawn on f3 or the queen on d3", then: "Push your e-pawn to e5 at once and hit d4.", nodes: ["pi-3f3", "pi-3f3-dxe5", "pi-3qd3"] },
       ],
       leadsTo: [
         { when: "White's knight goes to f3, then a bishop to e2, d3 or f4", to: "pirc-classical" },
@@ -173,18 +172,8 @@ export const KID_COURSE: Course = {
           "...Bf5: develop with a threat, the bishop hits c2, and ...O-O-O comes next with the rook on the open d-file. A slow move like ...g6 gives White time to hit c7 again with a knight on b5.",
           "g:c8f5 r:c2 y:e8c8 y:c7",
         ),
-        N("pi-3f3", "e4 d6 d4 Nf6 f3", "e5", "3.f3: ...e5", "3.f3 guards e4 with a pawn, but takes away the knight's square.", "...e5 hits d4 at once. If dxe5 dxe5 Qxd8+ Kxd8, the queens are off and White's f3 pawn is just in the way.", "g:e7e5 r:d4", { also: ["e6", "c6"] }),
-        N(
-          "pi-3f3-dxe5",
-          "e4 d6 d4 Nf6 f3 e5 dxe5",
-          "dxe5",
-          "3.f3: take back",
-          "4.dxe5 takes the pawn.",
-          "...dxe5: take back. The queens may come off with Qxd8+ Kxd8, and that's fine: White can't castle either way, and you have the f4 and d4 squares.",
-          "g:d6e5",
-          { watch: { move: "Nfd7", text: "...Nfd7? tries to win the pawn later, but exd6 Bxd6 leaves you a pawn down for nothing." } },
-        ),
-        N("pi-3qd3", "e4 d6 d4 Nf6 Qd3", "e5", "3.Qd3: ...e5", "3.Qd3 guards e4 with the queen.", "...e5 hits d4: the queen is in front of it and can be hit by ...Nc6 later. Your usual ...g6 is fine too.", "g:e7e5 r:d4 r:d3", { also: ["g6", "Nbd7"] }),
+        N("pi-3f3", "e4 d6 d4 Nf6 f3", "g6", "3.f3: same setup", "3.f3 guards e4 with a pawn, but takes away the knight's square.", "Same setup: ...g6, ...Bg7 and ...O-O. White usually follows with Be3 and Qd2, the 150 Attack, or c4, a Samisch King's Indian. ...e5 at once is just as good for the engine, but after dxe5 dxe5 Qxd8+ Kxd8 your king can't castle.", "g:g7g6 y:g7a1", { also: ["e5", "e6", "c6"] }),
+        N("pi-3qd3", "e4 d6 d4 Nf6 Qd3", "g6", "3.Qd3: same setup", "3.Qd3 guards e4 with the queen.", "Same setup: ...g6, ...Bg7 and ...O-O. The queen on d3 is in the way of White's own pieces, and a knight from c6 can jump to b4 and hit it later. ...e5 at once is fine for the engine too, but after dxe5 dxe5 Qxd8+ Kxd8 your king can't castle.", "g:g7g6 y:g7a1 r:d3", { also: ["e5", "Nbd7", "c6"] }),
       ],
     },
     {
