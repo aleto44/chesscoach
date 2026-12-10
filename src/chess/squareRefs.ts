@@ -373,8 +373,14 @@ export function splitSquares(text: string, ctx: RefContext = {}): TextPart[] {
       const natural = (fen: string) => !side || turnOf(fen) === side;
       const near = [ctx.at, ctx.now].filter((fen): fen is string => !!fen);
       const far = ctx.earlier ?? [];
-      const tries = [...near.filter(natural), ...near.filter((f) => !natural(f)), ...far.filter(natural), ...far.filter((f) => !natural(f))];
-      if (!got.place && isMove && ctx.at && !tries.some((fen) => playAs(fen)) && !answersPush()) {
+      // A line the next sentence picks up ("...Nxe4. Know the trick: Bxf7+ Kxf7"): the other side's
+      // move that's legal after the line beats handing the turn over where the text speaks from.
+      const goesOn = () => !!line && other && playFrom(line.fen, line.trail);
+      const tried = () =>
+        near.filter(natural).some((fen) => playAs(fen)) ||
+        goesOn() ||
+        [...near.filter((f) => !natural(f)), ...far.filter(natural), ...far.filter((f) => !natural(f))].some((fen) => playAs(fen));
+      if (!got.place && isMove && ctx.at && !tried() && !answersPush()) {
         // Not legal from there (the other side's threat, a move further on): the old guess, on that
         // position. Not for a route, whose squares are given: an arrow from an empty square says nothing.
         const hit = route ? null : resolveRef(ctx.at, side ? `${side}:${token}` : token);
