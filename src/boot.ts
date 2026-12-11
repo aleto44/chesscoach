@@ -6,7 +6,7 @@ import { useDrillCounts } from "./analysis/drills";
 import { holdWrites, reliably, type GameRecord } from "./db";
 import { openBooted } from "./game/session";
 import { mark } from "./perf";
-import { autoImport } from "./games/import";
+import { autoImport, initAutoImport } from "./games/import";
 import { refreshPack, sendLocalGames } from "./offline";
 import { isLocalGame } from "./game/local";
 import { applyPuzzleStatus, type PuzzleStatus } from "./puzzles/puzzles";
@@ -45,5 +45,6 @@ export async function boot(shown: string | null) {
   else await openBooted(b.game, shown, release);
   mark("game up to date");
   autoImport();
+  initAutoImport();
   if (isRemote) void refreshPack();
 }

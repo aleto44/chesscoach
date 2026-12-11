@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useBacklog } from "../analysis/review";
-import { isTauri } from "../backend";
 import { accountKey, importGames, loadAccounts, refreshAccount, refreshAllAccounts, removeAccount, useAccounts, useImport, type ImportAccount } from "../games/import";
 import { saveSetting, useSettings } from "../settings";
 import { SITE_NAME, type ImportSite } from "../store";
@@ -51,12 +50,10 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       <h3>Add an account</h3>
       <AddAccount />
 
-      {isTauri && (
-        <label className="toggle">
-          <input type="checkbox" checked={settings.autoImport} onChange={(e) => saveSetting("autoImport", e.target.checked)} />
-          <span>Get new games for every account when the app opens</span>
-        </label>
-      )}
+      <label className="toggle">
+        <input type="checkbox" checked={settings.autoImport} onChange={(e) => saveSetting("autoImport", e.target.checked)} />
+        <span>Get new games for every account when the app opens</span>
+      </label>
       {backlog && (
         <p className="muted small">
           Reviewing games: {backlog.done} of {backlog.total} done. You can keep using the app meanwhile.

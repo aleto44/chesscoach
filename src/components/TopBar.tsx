@@ -36,9 +36,11 @@ export function TopBar() {
   return (
     <>
       <header className="topbar">
-        <button className="icon nav-back" onClick={back} disabled={atHome} title="Back (Esc)" aria-label="Back">
-          ←
-        </button>
+        {!atHome && (
+          <button className="icon nav-back" onClick={back} title="Back (Esc)" aria-label="Back">
+            ←
+          </button>
+        )}
         <button className="brand" onClick={goHome} title="Main menu">
           <span className="brand-mark" aria-hidden>
             ♞

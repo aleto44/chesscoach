@@ -3,7 +3,7 @@
 // student's side and both ratings on the chess.com scale, and saved as a finished rated game. The
 // review backlog then analyzes them like games played in the app, and mistakes become drills.
 import { create } from "zustand";
-import { invoke, isTauri } from "../backend";
+import { invoke } from "../backend";
 import { analyzeBacklog } from "../analysis/review";
 import { hasBackend, moveRows } from "../db";
 import { fromLichess } from "../rating";
@@ -269,21 +269,40 @@ export async function removeAccount(site: ImportSite, account: string | null): P
 }
 
 const lastKey = (site: ImportSite, account: string) => `cc-last-import-${accountKey(site, account)}`;
-const AUTO_EVERY_MS = 6 * 3600_000;
+/** At most one automatic check per account this often, across every device (the server's refreshedAt). */
+const AUTO_EVERY_MS = 5 * 60_000;
 
-/** Desktop: picks up new games on every account when the app opens, at most every few hours. */
+let autoRunning = false;
+
+/**
+ * Picks up new games on every account when the app opens or comes back to the screen (the phone's
+ * web app is mostly resumed, not reopened). Not a poll: nothing runs while the app sits open. An
+ * account refreshed in the last few minutes, by any device or by hand, is skipped.
+ */
 export async function autoImport() {
-  if (!isTauri || !hasBackend()) return;
+  if (autoRunning || !hasBackend()) return;
   if (!useSettings.getState().autoImport) return;
+  autoRunning = true;
   try {
     await loadAccounts();
+    for (const a of useAccounts.getState().list ?? []) {
+      if (!a.account) continue;
+      const server = a.refreshedAt ? fromSqlite(a.refreshedAt) : 0;
+      const local = Number(localStorage.getItem(lastKey(a.site, a.account)) ?? 0);
+      if (Date.now() - Math.max(server, local) < AUTO_EVERY_MS) continue;
+      if (useImport.getState()[accountKey(a.site, a.account)]?.running) continue;
+      // Counts the try too, so a site that's down isn't asked again on every return to the app.
+      localStorage.setItem(lastKey(a.site, a.account), String(Date.now()));
+      await refreshAccount({ ...a, account: a.account }).catch((e) => console.warn(`auto-import of ${a.account} failed`, e));
+    }
   } catch (e) {
-    return console.warn("could not list the import accounts", e);
+    console.warn("could not list the import accounts", e);
+  } finally {
+    autoRunning = false;
   }
-  for (const a of useAccounts.getState().list ?? []) {
-    if (!a.account) continue;
-    const last = Number(localStorage.getItem(lastKey(a.site, a.account)) ?? 0);
-    if (Date.now() - last < AUTO_EVERY_MS) continue;
-    await refreshAccount({ ...a, account: a.account }).catch((e) => console.warn(`auto-import of ${a.account} failed`, e));
-  }
+}
+
+/** Runs autoImport again whenever the app comes back to the screen. */
+export function initAutoImport() {
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && void autoImport());
 }
