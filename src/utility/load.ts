@@ -23,6 +23,8 @@ export interface LoadState {
   games: string[];
   error: string | null;
   reading: boolean;
+  /** When the picture went off to be read (ms), for the elapsed time on screen; null when not reading. */
+  readingSince: number | null;
   /** The picture being read (or last read), as a data URL, shown beside the board to compare. */
   image: string | null;
   /** The move the preview board is at; the analysis board opens there. */
@@ -54,6 +56,7 @@ export const useLoad = create<LoadState>(() => ({
   games: [],
   error: null,
   reading: false,
+  readingSince: null,
   image: null,
   ply: 0,
   history: [],
@@ -369,12 +372,20 @@ interface BoardReading {
  * against the picture and fixes on the board if a square was misread.
  */
 export async function loadImage(file: Blob) {
-  useLoad.setState({ reading: true, error: null, games: [] });
+  reader?.abort();
+  const mine = new AbortController();
+  reader = mine;
+  useLoad.setState({ reading: true, readingSince: Date.now(), error: null, games: [] });
   try {
     const image = await shrink(file);
     useLoad.setState({ image, loaded: null, historyId: null });
     const thumb = await shrink(file, THUMB_SIDE, 0.7);
-    const answer = await invoke<string>("coach_read_board", { image: image.split(",")[1], mediaType: "image/jpeg" });
+    const answer = await invoke<string>(
+      "coach_read_board",
+      { image: image.split(",")[1], mediaType: "image/jpeg" },
+      { signal: mine.signal, timeoutMs: READ_TIMEOUT_MS },
+    );
+    if (reader !== mine) return;
     const json = answer.match(/\{[\s\S]*\}/)?.[0];
     if (!json) throw new Error("The coach didn't give a position.");
     const r = JSON.parse(json) as BoardReading;
@@ -401,8 +412,37 @@ export async function loadImage(file: Blob) {
       problem ? `The reading needs fixing before it can be analyzed: ${problem}.` : null,
     );
   } catch (e) {
-    useLoad.setState({ error: e instanceof Error ? e.message : String(e) });
+    if (reader !== mine) return;
+    const timedOut = e instanceof DOMException && e.name === "TimeoutError";
+    const cancelled = e instanceof DOMException && e.name === "AbortError";
+    useLoad.setState({
+      error: timedOut
+        ? "No answer came back for the picture (the connection may have dropped). Try again, or use a screenshot or a straight-on photo."
+        : cancelled
+          ? null
+          : e instanceof Error
+            ? e.message
+            : String(e),
+    });
   } finally {
-    useLoad.setState({ reading: false });
+    if (reader === mine) {
+      reader = null;
+      useLoad.setState({ reading: false, readingSince: null });
+    }
   }
+}
+
+/**
+ * The picture being read, so it can be cancelled. A photo of a real board takes the coach's model
+ * minutes; the server stops it after 8 (coach.rs READ_BOARD_LIMIT), and the device gives up a little
+ * later in case the answer never arrives.
+ */
+let reader: AbortController | null = null;
+const READ_TIMEOUT_MS = 9 * 60_000;
+
+/** Stops reading the picture (the student gave up waiting). */
+export function cancelImage() {
+  reader?.abort();
+  reader = null;
+  useLoad.setState({ reading: false, readingSince: null, image: null });
 }

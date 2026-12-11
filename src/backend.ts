@@ -108,19 +108,28 @@ function probe() {
   }, 5000);
 }
 
-export async function invoke<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
+/**
+ * `timeoutMs` gives up on a call that never answers (a dropped connection would otherwise wait
+ * forever); `signal` lets the caller cancel it. Either way the call rejects with an AbortError.
+ */
+export async function invoke<T>(cmd: string, args: Record<string, unknown> = {}, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<T> {
   if (isShell && !serverUrl() && !import.meta.env.DEV) {
     usePairing.setState({ status: "unpaired" });
     throw new Error("No server address yet.");
   }
   let res: Response;
   try {
+    const signals = [opts.signal, opts.timeoutMs ? AbortSignal.timeout(opts.timeoutMs) : undefined].filter((x) => !!x);
     res = await fetch(api(`/api/invoke/${cmd}`), {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Client": clientId, ...authHeaders() },
       body: JSON.stringify(args),
+      // AbortSignal.any is recent; an older browser keeps the caller's signal (or the timeout) alone.
+      signal: signals.length > 1 && typeof AbortSignal.any === "function" ? AbortSignal.any(signals) : signals[0],
     });
   } catch (e) {
+    // Cancelled or timed out: the server may be fine, so it isn't marked away.
+    if (e instanceof DOMException && (e.name === "AbortError" || e.name === "TimeoutError")) throw e;
     reachable(false);
     throw new Unreachable(`${cmd}: can't reach the server (${e})`);
   }

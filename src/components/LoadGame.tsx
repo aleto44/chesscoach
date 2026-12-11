@@ -24,6 +24,7 @@ import {
   setPosition,
   useLoad,
   type HistoryEntry,
+  cancelImage,
 } from "../utility/load";
 import { pieceUrl } from "../visuals";
 import { Board } from "./Board";
@@ -124,7 +125,7 @@ export function LoadGame() {
         )}
         <span className="muted small">You can also paste or drop a picture here.</span>
       </div>
-      {reading && <p className="load-reading">Reading the board in the picture…</p>}
+      {reading && <Reading />}
       {error && <p className="load-error">{error}</p>}
       {games.length > 0 && <GamePicker games={games} />}
       {loaded && <Preview ply={ply} image={image} />}
@@ -364,4 +365,31 @@ function fromGrid(grid: (string | null)[][]): string {
       return empty ? s + empty : s;
     })
     .join("/");
+}
+
+/**
+ * While the picture is read: how long it's been, what to expect, and a way out. Screenshots and
+ * diagrams take seconds; a photo of a real board, at an angle, can take the model a few minutes.
+ */
+function Reading() {
+  const since = useLoad((s) => s.readingSince);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const secs = since ? Math.max(0, Math.floor((now - since) / 1000)) : 0;
+  return (
+    <div className="load-reading">
+      <p>
+        Reading the board in the picture… <strong>{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</strong>
+      </p>
+      <p className="muted small">
+        {secs < 20
+          ? "Screenshots and diagrams take a few seconds."
+          : "A photo of a real board, taken at an angle, can take a few minutes: the coach works out every square from the perspective. It stops by itself after 8 minutes."}
+      </p>
+      <button onClick={cancelImage}>Cancel</button>
+    </div>
+  );
 }

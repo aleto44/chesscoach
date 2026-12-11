@@ -2,7 +2,7 @@
 //! user's Claude login. Another backend (e.g. the API with a key) only needs to implement
 //! `CoachBackend` and emit the same `coach-event` lines.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 
@@ -152,6 +152,10 @@ whichever way the board is shown, \"bottom\": \"white\" or \"black\" (whose piec
 \"moves\": the game's moves in SAN as an array if the image shows a move list from the start, else null}. \
 Use the board's coordinates when they are shown. If there is no chessboard, reply {\"error\": \"what the image shows instead\"}.";
 
+/// How long reading a picture may take. Angled photos of a real board take the model 2 to 6 minutes
+/// of reasoning (measured: 47k thinking tokens on one, whatever the effort setting); screenshots seconds.
+pub const READ_BOARD_LIMIT: std::time::Duration = std::time::Duration::from_secs(8 * 60);
+
 /// Reads a chessboard from an image (base64) with the coach's model: one call, no tools. The answer
 /// is the model's JSON as text; the frontend validates it, since a misread square is always possible.
 pub async fn read_board(app: &AppHandle, image: String, media_type: String) -> Result<String, String> {
@@ -181,7 +185,40 @@ pub async fn read_board(app: &AppHandle, image: String, media_type: String) -> R
         let mut stdin = child.stdin.take().unwrap();
         writeln!(stdin, "{msg}").map_err(|e| e.to_string())?;
         drop(stdin);
-        let out = child.wait_with_output().map_err(|e| e.to_string())?;
+        // A photo of a real board can take the model minutes (it reasons about the perspective), but
+        // never forever: past READ_BOARD_LIMIT the call is stopped, so the student isn't left waiting.
+        // The output is read on its own threads meanwhile, so a full pipe can't stall the child.
+        let drain = |pipe: Option<Box<dyn std::io::Read + Send>>| {
+            std::thread::spawn(move || {
+                let mut buf = Vec::new();
+                if let Some(mut p) = pipe {
+                    let _ = p.read_to_end(&mut buf);
+                }
+                buf
+            })
+        };
+        let stdout_reader = drain(child.stdout.take().map(|p| Box::new(p) as Box<dyn std::io::Read + Send>));
+        let stderr_reader = drain(child.stderr.take().map(|p| Box::new(p) as Box<dyn std::io::Read + Send>));
+        let until = std::time::Instant::now() + READ_BOARD_LIMIT;
+        loop {
+            if child.try_wait().map_err(|e| e.to_string())?.is_some() {
+                break;
+            }
+            if std::time::Instant::now() >= until {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!(
+                    "Reading the picture took more than {} minutes, so it was stopped. A straight-on photo, a screenshot or a diagram reads much faster.",
+                    READ_BOARD_LIMIT.as_secs() / 60
+                ));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+        let out = std::process::Output {
+            status: child.wait().map_err(|e| e.to_string())?,
+            stdout: stdout_reader.join().unwrap_or_default(),
+            stderr: stderr_reader.join().unwrap_or_default(),
+        };
         let stdout = String::from_utf8_lossy(&out.stdout);
         // The last line of the stream is the result.
         let result = stdout
