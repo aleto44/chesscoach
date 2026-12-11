@@ -225,6 +225,12 @@ drills, puzzles, the why-screen, the coach's scenario boards and any board added
   and they go to the same board typed moves do. A move waits for a yes per `needsConfirm`
   (`src/voice/confirm.ts`): rated games, rated puzzles and unsure readings by default; a long-press (right-click on desktop) on the mic turns it off or on for the rated ones. Phones need the https address.
 - The student's drawings belong to the position: they clear when the position changes, not on re-renders.
+- Premoves queue up, as on chess.com: on a board with `premoveColor`, every move made on the opponent's
+  turn (dragged, tapped, typed or said) joins one queue in `Board.tsx`, never Chessground's single
+  premove. The board shows them made (`plannedFen` in `src/chess/typed.ts`, placement only, so a
+  recapture onto a still-empty square can wait), so the next starts where the pieces will be. One is
+  played per turn; an illegal one drops the rest. Right-click, a tap on an empty or the opponent's
+  square, Escape or a jump in the position (a takeback, the next puzzle) clears them.
 - Any text about a position on screen, not only the coach's chat, makes its squares and moves hoverable
   (desktop) and tappable (phones) so they show on the board: render it with `SquareText` / `SquareRef`
   (`src/components/SquareText.tsx`). Trainer messages and the opening plans do.

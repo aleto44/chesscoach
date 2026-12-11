@@ -8,7 +8,7 @@ import { Chess } from "chess.js";
 import { legalDests, sideToMove } from "../chess/line";
 import { afterUci, resolveRef, samePosition, useHoverSquare } from "../chess/squareRefs";
 import { play } from "../sound";
-import { MOVE_CHAR, MOVE_START, legalNow, queuedPosition, readTyped, type Queued } from "../chess/typed";
+import { MOVE_CHAR, MOVE_START, legalNow, plannedFen, premoveOf, queuedPosition, readTyped, type Queued } from "../chess/typed";
 import { addHearer, type Utterance } from "../voice/listen";
 import { hearMove, pickMove, promotionPiece, sayMove, type VoiceMove } from "../voice/parse";
 import { needsConfirm } from "../voice/confirm";
@@ -152,6 +152,28 @@ function zoneClasses(fen: string, show: "both" | "w" | "b", king: boolean, focus
   return out;
 }
 
+/** How many premoves can wait at once. */
+const MAX_PREMOVES = 10;
+
+/**
+ * Whether `to` is one or two moves on from `from`: the opponent's reply, or the student's queued
+ * move and the reply together. Anything else (a takeback, the next puzzle) ends the premove plan.
+ */
+function movedOn(from: string, to: string): boolean {
+  const board = to.split(" ")[0];
+  try {
+    for (const m of new Chess(from).moves({ verbose: true })) {
+      if (m.after.split(" ")[0] === board) return true;
+      for (const r of new Chess(m.after).moves({ verbose: true })) if (r.after.split(" ")[0] === board) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+const uciOf = (m: Queued) => m.from + m.to + (m.promotion ?? "");
+
 /** Thin React wrapper around Chessground; chess.js supplies legal destinations. */
 export function Board({
   fen,
@@ -173,7 +195,12 @@ export function Board({
   const [promo, setPromo] = useState<{ from: Key; to: Key; color: "white" | "black"; queued?: boolean } | null>(null);
   const api = useRef<Api | null>(null);
   // The position Chessground has, so re-syncing the same position keeps the student's drawings.
+  // With premoves waiting it's the board with them made; `drawnFor` is the real position the
+  // drawings belong to, so adding a premove keeps them.
   const shown = useRef<string | null>(null);
+  const drawnFor = useRef<string | null>(null);
+  /** The position the last sync saw, to tell the next move from a jump (a takeback). */
+  const lastFen = useRef<string | null>(null);
   /**
    * A hovered move from another position is on the board instead of `fen` (see below): which one,
    * and the student's drawings from before it, to put back on `drawnOn` when it ends.
@@ -251,10 +278,11 @@ export function Board({
     setVoiceState(v);
   };
   /**
-   * Moves typed on the opponent's turn, played one per turn as each of the student's turns comes.
-   * If the next one isn't legal when its turn comes, the whole queue goes: the rest were planned
-   * around it. `playedAt` is the position the last one was played from, so a re-sync before the
-   * new position arrives doesn't play the next one there too.
+   * Premoves: moves made on the opponent's turn (dragged, tapped, typed or said), played one per
+   * turn as each of the student's turns comes. The board shows them made, so the next one starts
+   * from where the pieces will be. If the next one isn't legal when its turn comes, the whole
+   * queue goes: the rest were planned around it. `playedAt` is the position the last one was
+   * played from, so a re-sync before the new position arrives doesn't play the next one there too.
    */
   const [queue, setQueueState] = useState<Queued[]>([]);
   const queueRef = useRef<Queued[]>([]);
@@ -282,35 +310,59 @@ export function Board({
     // the screen calls the board movable then (drills and puzzles leave it on through the reply).
     const premove = !p.viewOnly && p.premoveColor && p.premoveColor !== turn ? p.premoveColor : undefined;
     const live = !p.viewOnly && p.canMove && !premove;
+    if (lastFen.current !== p.fen) {
+      if (queueRef.current.length && lastFen.current && !movedOn(lastFen.current, p.fen)) setQueue([]);
+      lastFen.current = p.fen;
+    }
+    if (queueRef.current.length && !live && !premove) setQueue([]);
+    // The student's turn with premoves waiting: the first goes straight onto the board, so the
+    // piece doesn't slide back to where it was and out again.
+    let played: Queued | null = null;
+    const next = queueRef.current[0];
+    if (live && next && playedAt.current !== p.fen) {
+      if (legalNow(p.fen, next)) {
+        played = next;
+        setQueue(queueRef.current.slice(1));
+        playedAt.current = p.fen;
+      } else setQueue([]);
+    }
+    const q = queueRef.current;
+    const board = played
+      ? (afterUci(p.fen, uciOf(played)) ?? p.fen)
+      : premove && q.length
+        ? plannedFen(p.fen, premove, q)
+        : p.fen;
+    // Passing the fen clears the drawings: put them back when only the premoves changed.
+    const keep = !played && shown.current !== board && drawnFor.current === p.fen ? cg.state.drawable.shapes.slice() : null;
     const config: Config = {
-      // Passing the fen clears the drawings, so only pass it when the position changed.
-      ...(shown.current === p.fen ? {} : { fen: p.fen }),
+      ...(shown.current === board ? {} : { fen: board }),
       orientation: p.orientation,
-      lastMove: p.lastMove,
+      lastMove: played ? [played.from, played.to] : p.lastMove,
       turnColor: turn,
       check: inCheck(p.fen),
-      movable: { color: live ? turn : premove, dests: live ? legalDests(p.fen) : new Map() },
+      movable: { color: live ? turn : premove, dests: live && !played ? legalDests(p.fen) : new Map() },
     };
     cg.set(config);
-    shown.current = p.fen;
+    if (keep) cg.setShapes(keep);
+    shown.current = board;
+    drawnFor.current = p.fen;
     cg.setAutoShapes([...(p.shapes ?? []), ...coachRef.current, ...typedShapes.current]);
-    if (live) cg.playPremove();
-    else if (!premove) cg.cancelPremove();
-    const next = queueRef.current[0];
-    if (!next) return;
-    if (!live && !premove) setQueue([]);
-    else if (live && playedAt.current !== p.fen) {
-      if (!legalNow(p.fen, next)) {
-        setQueue([]);
-        return;
-      }
-      setQueue(queueRef.current.slice(1));
-      playedAt.current = p.fen;
-      cg.move(next.from, next.to);
-      shown.current = null;
-      p.onMove?.(next.from, next.to, next.promotion);
-    }
+    // Every premove lives in the queue, never in Chessground (which holds only one).
+    cg.cancelPremove();
+    if (played) p.onMove?.(played.from, played.to, played.promotion);
   };
+
+  /** Adds a premove to the end of the queue. */
+  const queuePremove = (m: Queued) => {
+    if (queueRef.current.length >= MAX_PREMOVES) {
+      play("illegal");
+      return;
+    }
+    setQueue([...queueRef.current, m]);
+    play("premove");
+  };
+  const queuePremoveRef = useRef(queuePremove);
+  queuePremoveRef.current = queuePremove;
 
   useEffect(() => {
     api.current = Chessground(el.current!, {
@@ -323,10 +375,17 @@ export function Board({
       animation: { enabled: true, duration: 180 },
       highlight: { lastMove: true, check: true },
       premovable: { enabled: true, showDests: true, castle: true, events: {
-          set: () => {
-            // A dragged premove replaces typed ones: one plan at a time.
-            setQueue([]);
-            play("premove");
+          // A dragged or tapped premove joins the queue (typed and spoken ones go there too).
+          set: (orig, dest) => {
+            const cg = api.current;
+            const p = props.current;
+            cg?.cancelPremove();
+            if (!cg || !premoving(p)) return;
+            const m = premoveOf(p.fen, p.premoveColor!, queueRef.current, orig, dest);
+            const piece = cg.state.pieces.get(orig);
+            if (piece?.role === "pawn" && (m.to[1] === "8" || m.to[1] === "1"))
+              setPromo({ from: m.from, to: m.to, color: p.premoveColor!, queued: true });
+            else queuePremoveRef.current(m);
           },
         },
       },
@@ -335,6 +394,12 @@ export function Board({
       // Chessground calls select on every left click / one-finger touch on a square, not on drawing.
       events: {
         select: (key) => {
+          // A tap on an empty square or the opponent's piece (one that isn't a premove's target)
+          // drops the premoves, as on chess.com. Chessground calls this after handling the tap.
+          const cg = api.current;
+          if (cg && queueRef.current.length && premoving(props.current) && !cg.state.premovable.current) {
+            if (cg.state.pieces.get(key)?.color !== props.current.premoveColor) setQueue([]);
+          }
           // Zone view: a click on a piece shows its zone alone; again, or anywhere else, shows them all.
           if (zonesOn.current && !preview) setFocus((f) => (f !== key && pieceZone(props.current.fen, key) ? key : null));
           props.current.onSquare?.(key);
@@ -363,6 +428,15 @@ export function Board({
     // A new Chessground starts from the initial position, whatever an earlier one showed.
     shown.current = null;
     sync();
+    // A right-click drops the premoves (instead of drawing), as on chess.com.
+    const rightClear = (e: MouseEvent) => {
+      if (e.button !== 2 || !queueRef.current.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setQueue([]);
+    };
+    const holder = el.current!;
+    holder.addEventListener("mousedown", rightClear, true);
     const entry = { el: () => el.current, api: () => api.current, fen: () => props.current.fen };
     if (!preview) mounted.add(entry);
     // Draw mode (the top bar's pencil): a plain press draws (patched into Chessground's events.js).
@@ -380,13 +454,14 @@ export function Board({
       }
     });
     return () => {
+      holder.removeEventListener("mousedown", rightClear, true);
       unsubDraw();
       mounted.delete(entry);
       api.current?.destroy();
     };
   }, []);
 
-  useEffect(sync, [fen, orientation, lastMove, viewOnly, canMove, premoveColor, shapes]);
+  useEffect(sync, [fen, orientation, lastMove, viewOnly, canMove, premoveColor, shapes, queue]);
 
   // Only the side to move is typed, so a board that plays both sides (analysis, what-ifs) takes both.
   const typeable = !preview && !viewOnly && !!onMove;
@@ -423,10 +498,7 @@ export function Board({
       // Typed premoves are kept here, not in Chessground, which holds only one.
       api.current?.cancelPremove();
       if (r.needsPromotion) setPromo({ from, to, color: p.premoveColor!, queued: true });
-      else {
-        setQueue([...queueRef.current, { from, to, promotion: r.promotion }]);
-        play("premove");
-      }
+      else queuePremove({ from, to, promotion: r.promotion });
       return;
     }
     // Played on the board the way a dragged piece is, so it animates; the next sync sets the real position.
@@ -650,24 +722,25 @@ export function Board({
       cg.set({ animation: { enabled: true } });
       if (drawnOn === props.current.fen) cg.setShapes(drawings);
     }
+    // With premoves waiting, the zones are the board's as shown: the premoves made.
+    const planned = queue.length && premoving(props.current) ? plannedFen(fen, props.current.premoveColor!, queue) : fen;
     const custom = !zonesActive
       ? new Map<Key, string>()
       : ghost
-        ? zoneClasses(movedFen(fen, ghost.from, ghost.to), zoneShow, zoneKing, null)
-        : zoneClasses(fen, zoneShow, zoneKing, focus);
+        ? zoneClasses(movedFen(planned, ghost.from, ghost.to), zoneShow, zoneKing, null)
+        : zoneClasses(planned, zoneShow, zoneKing, focus);
+    if (planned !== fen)
+      for (const m of queue) for (const sq of [m.from, m.to]) custom.set(sq, `${custom.get(sq) ?? ""} premove-planned`.trim());
     if (square) custom.set(square, `${custom.get(square) ?? ""} chat-hover`.trim());
     cg.set({ highlight: { custom } });
     cg.setAutoShapes([...(shapes ?? []), ...coachShapes, ...typedShapes.current, ...arrows]);
-  }, [hoveredRef, hoveredPlace, fen, shapes, coachArrows, zonesActive, zoneShow, zoneKing, focus, ghost]);
+  }, [hoveredRef, hoveredPlace, fen, shapes, coachArrows, zonesActive, zoneShow, zoneKing, focus, ghost, queue]);
 
   const choose = (piece: string | null) => {
     const move = promo;
     setPromo(null);
     if (move?.queued) {
-      if (piece) {
-        setQueue([...queueRef.current, { from: move.from, to: move.to, promotion: piece }]);
-        play("premove");
-      }
+      if (piece) queuePremove({ from: move.from, to: move.to, promotion: piece });
       return;
     }
     if (move && piece) props.current.onMove?.(move.from, move.to, piece);

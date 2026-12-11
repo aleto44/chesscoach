@@ -3385,3 +3385,8 @@ cg-board square.zk-blocked::after { outline: 2px dashed rgba(90, 90, 90, 0.6); o
 .zone-swatch.both { background: linear-gradient(135deg, rgba(var(--zone-w), 0.6) 50%, rgba(var(--zone-b), 0.6) 50%); }
 .zone-king { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--border); margin-top: 4px; }
 .zone-help { color: var(--muted); font-size: 12px; padding: 2px 8px 4px; }
+
+/* Premoves waiting (Board.tsx): the squares each one leaves and lands on, as on chess.com. */
+cg-board square.premove-planned {
+  background-color: rgba(214, 64, 64, 0.45);
+}

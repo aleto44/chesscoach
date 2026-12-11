@@ -31,35 +31,101 @@ export interface Queued {
   promotion?: string;
 }
 
-/** The same position with `color` to move (the other side passes); en passant belongs to the passer, so it goes. */
-function withTurn(fen: string, color: "w" | "b"): string {
-  const parts = fen.split(" ");
-  if (parts[1] === color) return fen;
-  parts[1] = color;
-  parts[3] = "-";
-  return parts.join(" ");
+/**
+ * The board with the queued premoves made, by placement only, with `color` to move (the opponent
+ * passes in between, since their replies aren't known yet). Placement, not legality: a premove may
+ * be a recapture onto a square that's still empty, or one that only becomes legal after the
+ * opponent's reply; each is checked for real when its turn comes (`legalNow`).
+ */
+export function plannedFen(fen: string, color: "white" | "black", queue: Queued[]): string {
+  const [placement, , castling = "-", , half = "0", full = "1"] = fen.split(" ");
+  const board = new Map<string, string>();
+  placement.split("/").forEach((row, i) => {
+    let file = 0;
+    for (const ch of row) {
+      if (/\d/.test(ch)) file += Number(ch);
+      else board.set("abcdefgh"[file++] + (8 - i), ch);
+    }
+  });
+  let rights = castling;
+  const drop = (chars: string) => {
+    rights = rights.replace(new RegExp(`[${chars}]`, "g"), "") || "-";
+  };
+  for (const m of queue) {
+    const piece = board.get(m.from);
+    if (!piece) continue;
+    board.delete(m.from);
+    const white = piece === piece.toUpperCase();
+    board.set(m.to, m.promotion ? (white ? m.promotion.toUpperCase() : m.promotion.toLowerCase()) : piece);
+    // Castling: the king goes two files, the rook jumps over it.
+    if (piece.toLowerCase() === "k" && Math.abs(m.from.charCodeAt(0) - m.to.charCodeAt(0)) === 2) {
+      const rank = m.from[1];
+      const [rookFrom, rookTo] = m.to[0] === "g" ? ["h" + rank, "f" + rank] : ["a" + rank, "d" + rank];
+      const rook = board.get(rookFrom);
+      if (rook) {
+        board.delete(rookFrom);
+        board.set(rookTo, rook);
+      }
+    }
+    if (piece === "K") drop("KQ");
+    if (piece === "k") drop("kq");
+    for (const [sq, r] of [["h1", "K"], ["a1", "Q"], ["h8", "k"], ["a8", "q"]])
+      if (m.from === sq || m.to === sq) drop(r);
+  }
+  const rows: string[] = [];
+  for (let rank = 8; rank >= 1; rank--) {
+    let row = "";
+    let empty = 0;
+    for (const file of "abcdefgh") {
+      const p = board.get(file + rank);
+      if (!p) empty++;
+      else {
+        row += (empty || "") + p;
+        empty = 0;
+      }
+    }
+    rows.push(row + (empty || ""));
+  }
+  return [rows.join("/"), color === "white" ? "w" : "b", rights, "-", half, full].join(" ");
 }
 
 /**
- * Where the student's next typed premove is read from: the position with the queued moves played and
- * the opponent passing in between, since their replies aren't known yet. Null when a queued move
- * isn't legal there.
+ * Where the student's next typed premove is read from: the board with the queued moves made (see
+ * `plannedFen`). Null when chess.js can't read that position (a premove "took" the king).
  */
 export function queuedPosition(fen: string, color: "white" | "black", queue: Queued[]): string | null {
-  const c = color === "white" ? "w" : "b";
-  let at = withTurn(fen, c);
-  for (const m of queue) {
-    try {
-      const chess = new Chess(at);
-      chess.move({ from: m.from, to: m.to, promotion: m.promotion });
-      at = withTurn(chess.fen(), c);
-    } catch {
-      return null;
-    }
+  const at = plannedFen(fen, color, queue);
+  try {
+    new Chess(at);
+    return at;
+  } catch {
+    return null;
   }
-  return at;
 }
 
+/**
+ * A premove made on the board as Chessground offers it, in the form chess.js plays: castling can
+ * be dropped on the rook's square, which is the king going two files that way.
+ */
+export function premoveOf(fen: string, color: "white" | "black", queue: Queued[], from: Key, to: Key): Queued {
+  const placed = plannedFen(fen, color, queue);
+  const at = (sq: string) => {
+    const file = sq.charCodeAt(0) - 97;
+    const row = placed.split(" ")[0].split("/")[8 - Number(sq[1])];
+    let f = 0;
+    for (const ch of row) {
+      if (/\d/.test(ch)) f += Number(ch);
+      else if (f++ === file) return ch;
+      if (f > file) return undefined;
+    }
+    return undefined;
+  };
+  const king = color === "white" ? "K" : "k";
+  const rook = color === "white" ? "R" : "r";
+  if (at(from) === king && from[0] === "e" && from[1] === to[1] && at(to) === rook)
+    return { from, to: ((to < from ? "c" : "g") + to[1]) as Key };
+  return { from, to };
+}
 /** Whether a queued move is legal in the real position, now that it's the student's turn. */
 export function legalNow(fen: string, m: Queued): boolean {
   try {
