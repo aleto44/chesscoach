@@ -147,7 +147,8 @@ Rules:
   (`src/openings/courseMemo.ts`, one `coach_explain` call kept in the setting `openingCourseMemos`):
   what to spot in the position (an extra Hint step, before the arrow) and a rule of thumb against the
   moves the student keeps playing, written again from another angle after three more misses. Progress is spaced like drills (`src/openings/progress.ts`, setting
-  `openingCourse`). The map puts the game types the student meets most first
+  `openingCourse`). A run started from a chapter (Learn, Test out, Whole chapter) keeps its
+  `chapterId` and ends offering that chapter again (shuffled, from memory), never the repertoire's due reviews. The map puts the game types the student meets most first
   ("Learn new" too), sections and cards alike (`src/openings/seen.ts`: each of the last 100 real games of
   each color counts for the game type of the deepest decision it reached, matched by position), and
   each card's "seen in 12/100" opens the results there and, per decision reached, how often the

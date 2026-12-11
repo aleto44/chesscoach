@@ -5,7 +5,7 @@ import { openingMove, openingStep, stopOpening, useOpening } from "../openings/s
 import { COURSE_NEXT_MS, courseHint, courseNext, courseNode, courseRetry, hintSteps, LEARN_NEXT_MS, learning, numbered, startCourse, type CourseRun } from "../openings/courseSession";
 import { memoOf, useMemoLoading, type CourseMemo } from "../openings/courseMemo";
 import { CueFrame } from "./PuzzlePanel";
-import { chapterOf, courseById, courseOf, fenOf, nodeColor, pitfallShare, pitfallsOf, reviewRun, ruleOf } from "../openings/course";
+import { chapterAgainRun, chapterOf, courseById, courseOf, fenOf, LEARN_BATCH, learnRun, nodeColor, pitfallShare, pitfallsOf, reviewRun, ruleOf } from "../openings/course";
 import type { CourseChapter, CourseNode, CourseRule } from "../openings/courseTypes";
 import { dueText, KNOWN_BOX, STRUGGLE_MISSES, type Pitfall } from "../openings/progress";
 import { planShapes } from "../openings/plans";
@@ -80,6 +80,9 @@ export function CoursePanel() {
   const pits = pitfallsOf(node, rating).slice(0, 3);
   const showCard = teach || answered;
   const due = reviewRun(course, progress).length;
+  // A run started from a chapter stays in it: its end offers the chapter again, never the repertoire's reviews.
+  const scope = run.chapterId ? (course.chapters.find((c) => c.id === run.chapterId) ?? null) : null;
+  const scopeFresh = scope ? scope.nodes.filter((n) => !progress[n.id]).length : 0;
   const memo = memoOf(node.id, memos);
   const wrong = progress[node.id]?.wrong ?? 0;
 
@@ -122,7 +125,7 @@ export function CoursePanel() {
         <div className="trainer-feedback">
           {run.over ? (
             <div className="drill-status right">
-              <strong>Run finished.</strong> {run.tally.right + run.tally.wrong > 0
+              <strong>{scope ? `${scope.name}: done.` : "Run finished."}</strong> {run.tally.right + run.tally.wrong > 0
                 ? `Right first time: ${run.tally.right} of ${run.tally.right + run.tally.wrong}.`
                 : "Everything here is learned: it comes back to be answered from memory."}
               {run.tally.wrong > 0 && <span className="status-extra muted">The ones you missed come back sooner.</span>}
@@ -167,7 +170,19 @@ export function CoursePanel() {
           )}
         </div>
         <div className="controls">
-          {run.over ? (
+          {run.over && scope ? (
+            <>
+              <button className="primary" onClick={() => startCourse(course.id, chapterAgainRun(scope, progress), scope.id)}>
+                Go through {scope.name} again
+              </button>
+              {scopeFresh > 0 && (
+                <button onClick={() => startCourse(course.id, learnRun(course, progress, scope.id), scope.id)}>
+                  Learn {Math.min(LEARN_BATCH, scopeFresh)} new here
+                </button>
+              )}
+              <button onClick={stopOpening}>Back to the course</button>
+            </>
+          ) : run.over ? (
             <>
               {due > 0 && (
                 <button className="primary" onClick={() => startCourse(course.id, reviewRun(course, progress))}>

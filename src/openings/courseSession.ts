@@ -48,6 +48,11 @@ export interface CourseRun {
   /** The engine on the student's wrong move and the answer, the student's view. */
   evals: { played: number; answer: number } | null;
   tally: { right: number; wrong: number };
+  /**
+   * The chapter (game type) this run was started from, if any: its end offers that chapter again
+   * rather than the whole repertoire's due reviews, so the student stays where they chose to work.
+   */
+  chapterId?: string;
   /** The run is over: the summary shows. */
   over: boolean;
   /** A right answer moves on by itself at this time (ms since the epoch), like a solved puzzle; null when it waits for Next. */
@@ -81,7 +86,7 @@ const movesOf = (node: CourseNode) => [node.answer, ...(node.cont ? node.cont.sp
 const bare = (san: string) => san.replace(/[+#!?]/g, "");
 
 /** Starts a run (the opening trainer's board, with other trainers stopped). */
-export function startCourse(courseId: string, items: StudyItem[]) {
+export function startCourse(courseId: string, items: StudyItem[], chapterId?: string) {
   const course = courseById(courseId);
   if (!course || !items.length) return;
   stopPuzzles();
@@ -90,7 +95,7 @@ export function startCourse(courseId: string, items: StudyItem[]) {
   stopPlans();
   stopEndgame();
   clearTrainerChat();
-  const run: CourseRun = { courseId, items, index: 0, first: null, hints: 0, caught: null, other: null, evals: null, tally: { right: 0, wrong: 0 }, over: false };
+  const run: CourseRun = { courseId, items, index: 0, first: null, hints: 0, caught: null, other: null, evals: null, tally: { right: 0, wrong: 0 }, over: false, ...(chapterId ? { chapterId } : {}) };
   load(run);
 }
 

@@ -252,19 +252,19 @@ function ChapterCard({
       </p>
       <div className="course-chapter-actions">
         {fresh > 0 && (
-          <button className="primary" onClick={() => startCourse(course.id, learnRun(course, progress, chapter.id))}>
+          <button className="primary" onClick={() => startCourse(course.id, learnRun(course, progress, chapter.id), chapter.id)}>
             Learn {Math.min(LEARN_BATCH, fresh)} new
           </button>
         )}
         {known < chapter.nodes.length && (
           <button
-            onClick={() => startCourse(course.id, testOutRun(course, progress, chapter.id))}
+            onClick={() => startCourse(course.id, testOutRun(course, progress, chapter.id), chapter.id)}
             title="Already play this? Right first time marks a move known; only the misses get taught"
           >
             Test out
           </button>
         )}
-        <button onClick={() => startCourse(course.id, chapterRun(chapter, progress))}>Whole chapter</button>
+        <button onClick={() => startCourse(course.id, chapterRun(chapter, progress), chapter.id)}>Whole chapter</button>
         <button onClick={onToggle} aria-expanded={open}>
           {open ? "Close" : "How it works"}
         </button>

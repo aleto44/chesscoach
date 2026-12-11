@@ -143,6 +143,15 @@ export function testOutRun(course: Course, progress: Progress, chapterId?: strin
   return pool.filter((n) => masteryOf(progress[n.id]) !== "known").map((n) => ({ id: n.id, learn: false, probe: true }));
 }
 
+/**
+ * Once more round a chapter the student just went through: whatever is still new taught first, then
+ * every decision asked from memory, shuffled, so repeating it drills recognising the position, not the order.
+ */
+export function chapterAgainRun(chapter: CourseChapter, progress: Progress): StudyItem[] {
+  const fresh = chapter.nodes.filter((n) => !progress[n.id]);
+  return [...fresh.map((n) => ({ id: n.id, learn: true })), ...shuffle(chapter.nodes).map((n) => ({ id: n.id, learn: false }))];
+}
+
 /** A chapter start to end: new decisions taught, the rest asked. */
 export function chapterRun(chapter: CourseChapter, progress: Progress): StudyItem[] {
   return chapter.nodes.map((n) => ({ id: n.id, learn: !progress[n.id] }));
