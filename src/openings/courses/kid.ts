@@ -30,6 +30,7 @@ const LONDON = "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 O-O";
 const PIRC = "e4 d6 d4 Nf6 Nc3 g6";
 const QUIET = "e4 d6 Nc3 Nf6 Nf3 g6";
 const TROMP = "d4 Nf6 Bg5 g6";
+const T4 = `${TROMP} Bxf6 exf6 e4`;
 
 export const KID_COURSE: Course = {
   id: "kid",
@@ -1409,9 +1410,10 @@ export const KID_COURSE: Course = {
         { title: "Use the dark squares", text: "Bishop to g7, castle, and push your d-pawn to d5.", draw: "g:f8g7 g:d7d5" },
         { title: "Don't rush the f-pawn", text: "If White builds a big centre with e4, keep your f-pawn back and castle first.", draw: "y:f6 y:e4" },
       ],
+      leadsTo: [{ when: "White pushes the e-pawn to e4 after the trade", to: "tromp-e4" }],
       rules: [
         { id: "g6", when: "White's bishop comes to g5 on move 2", then: "Pawn to g6 anyway. If the bishop takes your knight, take back with the e-pawn.", nodes: ["bg-tromp", "bg-exf6"] },
-        { id: "after", when: "The bishops are traded on f6", then: "Bishop to g7 and push your d-pawn to d5. If White pushes e4 anyway, bishop to g7 and castle; don't push the f-pawn.", nodes: ["bg-tr-e3", "bg-tr-bc4", "bg-tr-nc3x", "bg-tr-e4"] },
+        { id: "after", when: "The bishops are traded on f6 and White keeps the e-pawn back", then: "Bishop to g7 and push your d-pawn to d5.", nodes: ["bg-tr-e3", "bg-tr-bc4", "bg-tr-nc3x"] },
         { id: "nc3", when: "White keeps the bishop and brings a knight to c3 and the queen to d2", then: "Push your d-pawn to d5, and castle when the bishop goes to h6.", nodes: ["bg-tr-nc3", "bg-tr-qd2", "bg-tr-bh6"] },
       ],
       nodes: [
@@ -1420,10 +1422,48 @@ export const KID_COURSE: Course = {
         N("bg-tr-e3", `${TROMP} Bxf6 exf6 e3`, "Bg7", "Trompowsky: ...Bg7", "4.e3: White builds a quiet centre.", "...Bg7, ...O-O, then ...d5 and ...c5. Your bishops are your trump: open the game for them.", "g:f8g7 y:g7a1", { also: ["d5", "c6", "f5"] }),
         N("bg-tr-bc4", `${TROMP} Bxf6 exf6 e3 Bg7 Bc4`, "d5", "Trompowsky: ...d5 on the bishop", "5.Bc4 aims at f7.", "...d5 hits the bishop and takes the centre. Your f6 pawn backs up e5, so the centre is yours.", "g:d7d5 r:c4", { also: ["O-O", "c6", "f5"] }),
         N("bg-tr-nc3x", `${TROMP} Bxf6 exf6 Nc3`, "d5", "Trompowsky Nc3: ...d5", "4.Nc3: White wants e4.", "...d5 stops e4 for good. Your bishops and the dark squares do the rest: ...Bd6 or ...Bg7, ...O-O, ...c6.", "g:d7d5 r:e4", { also: ["f5", "Bg7", "d6"] }),
-        N("bg-tr-e4", `${TROMP} Bxf6 exf6 Nc3 d6 e4`, "Bg7", "Trompowsky e4: ...Bg7", "5.e4: White builds the big centre.", "...Bg7 and castle. Don't rush ...f5: after e5 your d6 pawn is hit and the f-pawn is a target.", "g:f8g7 y:g7a1", { also: ["Nc6"] }),
         N("bg-tr-nc3", `${TROMP} Nc3`, "d5", "Nc3 and Bg5: ...d5", "3.Nc3 with the bishop on g5: Qd2, Bh6 and O-O-O are coming.", "...d5: with the knight on c3, White can never hit d5 with c4, and e4 is stopped for good.", "g:d7d5 r:e4 y:c3", { also: ["Bg7", "h6"] }),
         N("bg-tr-qd2", `${TROMP} Nc3 Bg7 Qd2`, "d5", "Qd2: hit the centre", "4.Qd2: Bh6 and long castling next, then h4-h5 at your king.", "Answer a wing attack in the centre: ...d5. Bh6 then trades bishops, but your king is fine on g7 and White's e4 never comes.", "g:d7d5 r:h6 y:e4", { also: ["O-O", "h6"] }),
         N("bg-tr-bh6", `${TROMP} Nc3 Bg7 Qd2 d5 Bh6`, "O-O", "Bh6: castle", "5.Bh6 offers to trade your g7 bishop.", "Castle. After Bxg7 Kxg7 your king guards the dark squares itself, and ...c6 and ...Bf5 finish your development.", "g:e8g8 r:h6", { also: ["Bxh6"] }),
+      ],
+    },
+    {
+      id: "tromp-e4",
+      name: "Trompowsky: 4.e4, the big centre",
+      group: "As Black against 1.d4",
+      at: "d4 Nf6 Bg5 g6 Bxf6 exf6 e4 Bg7 Nf3 O-O",
+      spot: [
+        { title: "Your knight is gone, White's pawns are on e4 and d4", text: "White's bishop took your knight on f6, and White pushed the e-pawn two squares anyway.", draw: "y:e4 y:d4 y:f6 y:f7" },
+        { title: "Your own pawn blocks your bishop", text: "The pawn on f6 stands in front of your g7 bishop: until it moves, the bishop can't see d4 or b2.", draw: "r:f6 y:g7b2" },
+      ],
+      plan: [
+        { title: "Castle before anything else", text: "Bishop to g7 and castle. Pawn moves come after.", draw: "y:g7 y:g8" },
+        { title: "The f-pawn break", text: "Push the f-pawn to f5: it swaps off White's e4 pawn, and your g7 bishop wakes up on the long diagonal. Usually with the d-pawn on d6 first.", draw: "g:f6f5 r:e4 y:g7b2" },
+        { title: "Bishop on d3: the d-pawn instead", text: "If White's light bishop stands on d3, push your d-pawn to d5 and hit e4. The rook on f8 can come to e8 and look at White's king.", draw: "g:d7d5 r:e4 y:f8e8" },
+      ],
+      rules: [
+        { id: "castle", when: "White pushes the e-pawn to e4 after the trade on f6", then: "Bishop to g7, then castle. No pawn breaks before your king is safe.", nodes: ["tr4-e4", "tr4-nf3", "tr4-nc3", "tr4-bd3", "bg-tr-e4"] },
+        { id: "f5", when: "You've castled and White's light bishop is on e2 or c4, or still at home", then: "Get the f-pawn to f5 to swap off e4 and free your g7 bishop. Pawn to d6 first, unless the bishop on c4 can be hit by your d-pawn.", nodes: ["tr4-be2", "tr4-be2-f5", "tr4-bc4", "tr4-nc3-d6", "tr4-nc3-be2", "tr4-qd2"] },
+        { id: "d5", when: "You've castled and White's light bishop is on d3", then: "Push your d-pawn to d5 and hit e4. If White takes, the queen takes back; if White pushes past, your f-pawn takes; if White guards with a knight on c3, take on e4.", nodes: ["tr4-d5", "tr4-exd5", "tr4-e5x", "tr4-nc3x"] },
+        { id: "loose", when: "Nothing guards White's e4 pawn", then: "Your rook to e8 hits it, with White's king still on the e-file.", nodes: ["tr4-bb5"] },
+      ],
+      nodes: [
+        N("tr4-e4", `${T4}`, "Bg7", "4.e4: ...Bg7", "4.e4: White takes the whole centre straight away.", "...Bg7 and castle next. Pushing ...f5 right now gives White exf5 and a lead in development; first get your king safe.", "g:f8g7 y:g7a1", { also: ["d6", "c6", "Bh6"] }),
+        N("tr4-nf3", `${T4} Bg7 Nf3`, "O-O", "4.e4 Nf3: castle", "5.Nf3: White develops and guards d4.", "Castle. Then the bishop White puts out next tells you the break: ...d5 against a bishop on d3, ...f5 against the rest.", "g:e8g8", { also: ["c6", "d6", "a6"] }),
+        N("tr4-nc3", `${T4} Bg7 Nc3`, "O-O", "4.e4 Nc3: castle", "5.Nc3: the knight backs up e4. Qd2 and long castling may follow.", "Castle. Then ...d6 and the f-pawn break, or ...c5 against a king on the queenside.", "g:e8g8 y:c3", { also: ["d6", "c6"] }),
+        N("tr4-bd3", `${T4} Bg7 Bd3`, "O-O", "4.e4 Bd3: castle", "5.Bd3: the bishop backs up e4.", "Castle. With the bishop on d3, your d-pawn to d5 is the break: it hits e4 and the d3 bishop blocks White's queen.", "g:e8g8 y:d3", { also: ["Nc6", "d5", "c6"] }),
+        N("bg-tr-e4", `${TROMP} Bxf6 exf6 Nc3 d6 e4`, "Bg7", "Trompowsky e4: ...Bg7", "5.e4: White builds the big centre.", "...Bg7 and castle. Don't rush ...f5: after e5 your d6 pawn is hit and the f-pawn is a target.", "g:f8g7 y:g7a1", { also: ["Nc6"] }),
+        N("tr4-be2", `${T4} Bg7 Nf3 O-O Be2`, "d6", "Be2: ...d6", "6.Be2: a quiet bishop; it doesn't guard e4.", "...d6 first, so that e5 is never a threat, then ...f5 swaps off e4. ...Re8 at e4 is just as good.", "g:d7d6 y:f6f5 r:e4", { also: ["Re8", "Nc6"] }),
+        N("tr4-be2-f5", `${T4} Bg7 Nf3 O-O Be2 d6 O-O`, "f5", "Be2 and castled: ...f5", "8.O-O: White's king is safe, and the centre is still standing.", "...f5 now: after exf5 Bxf5 your bishops sweep the board and d4 is hit by the g7 bishop.", "g:f6f5 r:e4 y:g7d4", { also: ["c5", "Re8"] }),
+        N("tr4-bc4", `${T4} Bg7 Nf3 O-O Bc4`, "f5", "Bc4: ...f5!", "6.Bc4 aims at f7, but leaves e4 with one guard and the bishop loose.", "...f5! If exf5, ...d5 hits the bishop and opens the e-file and the long diagonal: White's king is still in the middle.", "g:f6f5 g:d7d5 r:c4 r:e4", { cont: "exf5 d5" }),
+        N("tr4-nc3-d6", `${T4} Bg7 Nf3 O-O Nc3`, "d6", "Nf3 and Nc3: ...d6", "6.Nc3: both knights out, e4 well guarded.", "...d6, then ...f5 to swap off e4. ...c6 and ...Re8 are fine too.", "g:d7d6 y:f6f5", { also: ["Re8", "c6"] }),
+        N("tr4-nc3-be2", `${T4} Bg7 Nf3 O-O Nc3 d6 Be2`, "f5", "Nc3, Be2: ...f5", "7.Be2: White is about to castle.", "...f5: e4 comes off, and your bishops get open lines before White's king is tucked away.", "g:f6f5 r:e4 y:g7d4", { also: ["Re8", "a5", "c6"] }),
+        N("tr4-qd2", `${T4} Bg7 Nc3 O-O Qd2`, "d6", "Qd2: ...d6", "6.Qd2: White's queen and knight are out; long castling may come.", "...d6, then ...c5 or ...f5 to open lines. Your king is safe; White's is still in the middle.", "g:d7d6 y:c7c5 y:f6f5", { also: ["c6", "Re8", "d5"] }),
+        N("tr4-d5", `${T4} Bg7 Nf3 O-O Bd3`, "d5", "Bd3: ...d5", "6.Bd3: the bishop guards e4, and stands in front of White's d-pawn.", "...d5 hits e4. If exd5, your queen takes back on d5; if e5, your f-pawn takes it.", "g:d7d5 r:e4", { also: ["d6", "Nc6"] }),
+        N("tr4-exd5", `${T4} Bg7 Nf3 O-O Bd3 d5 exd5`, "Qxd5", "exd5: queen takes", "7.exd5: White gives up the centre.", "Your queen takes back on d5, right in the middle. Next ...f5 or ...Rd8, and ...Nc6 hits d4: White's d-pawn is the one under fire now.", "g:d8d5 y:d4", { also: ["Re8+"] }),
+        N("tr4-e5x", `${T4} Bg7 Nf3 O-O Bd3 d5 e5`, "fxe5", "e5?: take it", "7.e5? pushes past your d-pawn, but your f-pawn can take it.", "...fxe5: after dxe5 or Nxe5 your g7 bishop is free and White's d-pawn is gone or loose. You're a pawn up.", "g:f6e5 y:g7a1", { kind: "punish" }),
+        N("tr4-nc3x", `${T4} Bg7 Nf3 O-O Bd3 d5 Nc3`, "dxe4", "Nc3?: take on e4", "7.Nc3 guards e4 with a knight, but leaves the bishop to take back.", "...dxe4, then ...f5 hits whatever took back. The e-file opens toward White's king, and your g7 bishop hits d4.", "g:d5e4 g:f6f5 r:e4 y:g7d4", { kind: "punish", cont: "Bxe4 f5" }),
+        N("tr4-bb5", `${T4} Bg7 Nf3 O-O Bb5`, "Re8", "Bb5: ...Re8", "6.Bb5: the bishop leaves e4 without a guard.", "...Re8 hits e4, with White's king on the same file. White has to guard it, and ...c6 and ...f5 follow.", "g:f8e8 r:e4", { also: ["c6", "a6"] }),
       ],
     },
   ],
