@@ -331,7 +331,7 @@ export const KID_COURSE: Course = {
           "Nxf3+",
           "Pirc: trade on f3",
           "9.Bf4 pins nothing, but hits your knight and the c7 pawn behind it.",
-          "...Nxf3+ gxf3: White's kingside pawns are broken, you keep the extra pawn, and the g7 bishop is free on the long diagonal. Then ...Nc6 guards c7.",
+          "...Nxf3+ gxf3: White's kingside pawns are broken, you keep the extra pawn, and the g7 bishop is free on the long diagonal. Then ...Nc6. It doesn't guard c7, and it doesn't need to: ...Nxf3+ gxf3 Nc6 Bxc7 Nd4 hits c2 and f3, and your pieces are worth more than the pawn.",
           "g:e5f3 r:f3 r:c7 y:g7b2",
           { cont: "gxf3 Nc6" },
         ),
