@@ -19,8 +19,14 @@ services:
     volumes:
       # chesscoach.db, puzzles.db, remote.json (pairing), sounds/
       - ./data:/data
-      # The coach's Claude sign-in: `docker exec -it chesscoach claude auth login` (or Settings in the app).
+      # The coach's Claude sign-in, if there's no token: `docker exec -it chesscoach claude auth login` (or Settings in the app).
       - ./claude:/claude
+    # The coach's Claude: a long-lived token (CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`, lasts
+    # a year) shared with the server's other apps. It wins over a sign-in in /claude. Optional: without
+    # the file the coach uses the /claude sign-in (Settings in the app), which lasts about a month.
+    env_file:
+      - path: /etc/claude-token.env
+        required: false
     environment:
       CHESSCOACH_PUBLIC_URL: https://laptop-server.tail3adf5e.ts.net
       TZ: America/New_York

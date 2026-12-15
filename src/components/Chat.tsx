@@ -78,10 +78,10 @@ export function Chat() {
       <header>
         <span className={`status ${busy || trainer.thinkingSince !== null ? "busy" : ""}`} />
         <strong>Coach</strong>
-        {auth.status === "signed-in" && <UsageMeter />}
+        {auth.status === "signed-in" && !auth.token && <UsageMeter />}
         <span className="muted small coach-model" title="Change in Settings (⚙)">{activeModel ?? (coachModel || "default model")}</span>
         <span className="spacer" />
-        {auth.status === "signed-in" && (
+        {auth.status === "signed-in" && !auth.token && (
           <button
             onClick={async () => (await askConfirm({ title: "Sign out of Claude?", confirmLabel: "Sign out" })) && logout()}
             title={auth.email ?? "Signed in"}
@@ -438,6 +438,7 @@ function SheetBar() {
   const trainer = useTrainerChat();
   const busy = gameBusy || trainer.thinkingSince !== null;
   const signedIn = useAuth((a) => a.status === "signed-in");
+  const token = useAuth((a) => a.token);
   const last = [...chat, ...trainer.items].reverse().find((c) => c.kind === "coach");
   const preview = last?.kind === "coach" ? last.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_#`>]/g, "").trim() : "";
   // The bar opens and closes the sheet; the size button switches between half and full.
@@ -453,7 +454,7 @@ function SheetBar() {
         <span aria-hidden>{open ? "▾" : "▴"}</span>
       </button>
       {/* The chat's own header (and its usage ring) is hidden on phones, so the ring lives here. */}
-      {signedIn && <UsageMeter />}
+      {signedIn && !token && <UsageMeter />}
       {!open && (
         <button className="sheet-size" onClick={() => openSheet("tab")} aria-label="Minimize the coach" title="Minimize the coach">
           –

@@ -2,6 +2,7 @@
 import { invoke } from "../backend";
 import { create } from "zustand";
 import { hasBackend } from "../db";
+import { useAuth } from "./auth";
 
 export interface UsageLimit {
   label: string;
@@ -41,7 +42,8 @@ export function parseUsage(text: string): UsageLimit[] {
 let inFlight: Promise<void> | null = null;
 
 export function refreshUsage(): Promise<void> {
-  if (!hasBackend()) return Promise.resolve();
+  // A long-lived token reports no plan usage, so don't run the CLI for nothing.
+  if (!hasBackend() || useAuth.getState().token) return Promise.resolve();
   inFlight ??= (async () => {
     useUsage.setState({ loading: true });
     try {

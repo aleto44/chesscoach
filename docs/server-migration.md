@@ -20,9 +20,11 @@ described in `/srv/README.md` on laptop-server (read it first: layout, snapshots
 - **The desktop app** reads its server address and token from `%USERPROFILE%\.chesscoach\server.json`
   (`{"url", "token"}`). It opens the page the server serves, and is installed and updated by
   `launch.ps1` (`docs/deployment.md`).
-- **The coach's Claude sign-in** lives in `/srv/services/chesscoach/claude` (the container's
-  `CLAUDE_CONFIG_DIR`). Sign in from Settings in the app; server-watch warns (`coach_login`) when it's
-  signed out or ends within 7 days.
+- **The coach's Claude:** since 2026-12-15 a long-lived token (`CLAUDE_CODE_OAUTH_TOKEN` from
+  `claude setup-token`, lasts a year) loaded from `/etc/claude-token.env` by the compose file. It wins
+  over the claude.ai sign-in in `/srv/services/chesscoach/claude` (the container's `CLAUDE_CONFIG_DIR`),
+  which is the fallback if the file is missing (sign in from Settings; about a month). With the token
+  the app hides Sign out and the usage ring (the CLI reports no plan usage for a token).
 - **Checks** (against a running server, with its token from `remote.json`):
   `node scripts/check-live.mjs <url> <token>` (two clients, every live-synced kind: delivery within
   500 ms, stale and late-from-offline updates refused, ending) and
@@ -67,6 +69,8 @@ It does. The coach needs the `claude` CLI and a claude.ai sign-in, so the image 
 and its sign-in lives in a volume (`/srv/services/chesscoach/claude`):
 - Sign in once with `docker exec -it chesscoach claude auth login`.
 - Renew about monthly. server-watch warns, just as it does for `claude-rc`.
+- (Since 2026-12-15 a year-long `claude setup-token` token from `/etc/claude-token.env` replaces this;
+  see above.)
 
 A bonus is that the coach's Claude is boxed into the container and can't touch the rest of the
 server.

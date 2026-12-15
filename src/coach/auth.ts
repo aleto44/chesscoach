@@ -9,6 +9,9 @@ export interface AuthState {
   email: string | null;
   /** e.g. "Pro", from the CLI's subscriptionType. */
   plan: string | null;
+  /** Signed in with a long-lived token (CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`) rather
+   *  than a claude.ai login: there's nothing to sign out of, and the CLI reports no plan usage. */
+  token: boolean;
   /** Sign-in page, in case the browser didn't open. */
   url: string | null;
   error: string | null;
@@ -21,6 +24,7 @@ export const useAuth = create<AuthState>(() => ({
   status: "checking",
   email: null,
   plan: null,
+  token: false,
   url: null,
   error: null,
   codeSent: false,
@@ -53,8 +57,10 @@ export function initAuth() {
 export async function checkAuth() {
   try {
     const s = await invoke<Record<string, any>>("auth_status");
-    if (s.loggedIn) refreshUsage();
+    const token = s.authMethod === "oauth_token";
+    if (s.loggedIn && !token) refreshUsage();
     useAuth.setState({
+      token,
       status: s.loggedIn ? "signed-in" : "signed-out",
       email: s.email ?? s.account?.email ?? null,
       plan: s.subscriptionType ? s.subscriptionType[0].toUpperCase() + s.subscriptionType.slice(1) : null,

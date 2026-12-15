@@ -308,6 +308,9 @@ the Maia model; the Lichess puzzle database downloads the first time you open Pu
 Then:
 
 - **Sign the coach in**, from Settings in the app or with `docker exec -it chesscoach claude auth login`.
+  That sign-in lasts about a month. For one that lasts a year, run `claude setup-token` and put
+  `CLAUDE_CODE_OAUTH_TOKEN=<token>` in `/etc/claude-token.env` (the compose file loads it if it's there),
+  then `docker compose up -d`. In that mode the app hides Sign out and the plan-usage ring.
 - **Get the pairing code** a new device asks for:
   `docker exec chesscoach chesscoach-server pairing-code --data /data`.
 - **Give it an HTTPS address**, for example with `tailscale serve --bg --https=443 http://127.0.0.1:8765`
