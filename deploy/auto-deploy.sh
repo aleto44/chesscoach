@@ -63,7 +63,7 @@ deploy() {
   shell=$(shell_version "$commit")
   log "deploying $short: $subject (ui $ui, shell $shell)"
 
-  rm -rf src.new
+  sudo rm -rf src.new
   mkdir src.new
   git -C "$REPO" archive "$commit" | tar -x -C src.new
 
@@ -81,10 +81,18 @@ deploy() {
     return 1
   fi
 
-  rm -rf src.old
+  # sudo: a run as root once left root-owned files here, and a plain rm then failed quietly (this
+  # function runs inside an if, where set -e is off), so src stayed old while images moved on.
+  sudo rm -rf src.old
   [ -d src ] && mv src src.old
   mv src.new src
-  rm -rf src.old
+  sudo rm -rf src.old
+  if [ -d src.old ] || [ -d src.new ] || [ -d src/src.new ]; then
+    log "couldn't swap src for $short; left the running container alone"
+    docker image inspect chesscoach:previous >/dev/null 2>&1 && docker tag chesscoach:previous chesscoach:local
+    echo "$commit couldn't replace src: $subject" >"$STATE/failed"
+    return 1
+  fi
   install -m 644 src/deploy/docker-compose.yml docker-compose.yml
   install -m 644 src/deploy/snapshot.conf snapshot.conf
   cat >.env <<EOF
