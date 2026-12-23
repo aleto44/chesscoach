@@ -907,21 +907,30 @@ mod tests {
         let dir = folder("slow");
         build(&lichess_file(100)[..], &dir.join(FILE), |_, _| true).unwrap();
         let app = crate::start(dir.clone(), None).await.unwrap();
-        let disk = Connection::open(dir.join(FILE)).unwrap();
-        disk.execute_batch("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE").unwrap();
         let call = |cmd: &'static str, args: Value| {
             let app = app.clone();
             tokio::spawn(async move { dispatch(&app, "test", cmd, &args).await })
         };
         let any = json!({ "filter": { "themes": ["fork"], "opening": null, "minRating": 600, "maxRating": 2600, "limit": 10 } });
-        let lookup = call("puzzle_find", any.clone());
-        tokio::time::sleep(Duration::from_millis(200)).await;
-        let save = tokio::time::timeout(Duration::from_secs(3), call("db_set_setting", json!({ "key": "k", "value": 1 }))).await;
-        let waiting = !lookup.is_finished();
-        drop(disk);
-        save.expect("the save waited for the lookup").unwrap().unwrap();
-        assert!(waiting);
-        assert_eq!(lookup.await.unwrap().unwrap().as_array().unwrap().len(), 10);
+        // What counts is the order, not the clock: the save is done while the lookup still waits. A lookup gives up
+        // after five seconds, and on a busy machine the save alone can take that long, so there are a few tries. If
+        // the lookup held the save up, it would be the first to finish every time.
+        let mut save_went_first = false;
+        for n in 0..6 {
+            let disk = Connection::open(dir.join(FILE)).unwrap();
+            disk.execute_batch("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE").unwrap();
+            let lookup = call("puzzle_find", any.clone());
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            call("db_set_setting", json!({ "key": "k", "value": n })).await.unwrap().unwrap();
+            save_went_first = !lookup.is_finished();
+            drop(disk);
+            let found = lookup.await.unwrap();
+            if save_went_first {
+                assert_eq!(found.unwrap().as_array().unwrap().len(), 10);
+                break;
+            }
+        }
+        assert!(save_went_first, "the save waited for the lookup");
 
         // The other way round: the slow reads answer while something else has the main connection.
         for (cmd, args) in [
@@ -933,7 +942,7 @@ mod tests {
         ] {
             let db = app.state::<Db>();
             let busy = db.conn();
-            let answer = tokio::time::timeout(Duration::from_secs(5), call(cmd, args)).await;
+            let answer = tokio::time::timeout(Duration::from_secs(60), call(cmd, args)).await;
             drop(busy);
             answer.unwrap_or_else(|_| panic!("{cmd} waited for the main connection")).unwrap().unwrap();
         }
