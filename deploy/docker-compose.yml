@@ -1,19 +1,15 @@
-# Chess Coach on laptop-server (/srv/services/chesscoach). Deployed by deploy/auto-deploy.sh from
-# main, which puts the commit's source in ./src and its version in ./.env (docs/deployment.md).
+# Chess Coach on laptop-server (/srv/services/chesscoach). A deploy builds the image, installs this
+# file and puts the version in ./.env (docs/deployment.md).
 #
 # Phones open https://laptop-server.tail3adf5e.ts.net (tailscale serve on the host, port 443 ->
 # 8765). The desktop app talks to the same address. Port 8765 is published for that proxy and for
 # the home LAN; the firewall's DOCKER-USER block keeps it off the internet.
 services:
   chesscoach:
-    build:
-      context: ./src
-      dockerfile: deploy/Dockerfile
-      args:
-        CC_UI: ${CC_UI:-dev}
     image: chesscoach:local
     container_name: chesscoach
     restart: unless-stopped
+    init: true   # stops at once instead of after Docker's 10-second wait, and clears up finished helper processes
     ports:
       - 8765:8765
     volumes:

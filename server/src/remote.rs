@@ -160,7 +160,7 @@ async fn cors(req: axum::extract::Request, next: axum::middleware::Next) -> Resp
 
 // HTTP handlers.
 
-/// What's deployed (deploy/auto-deploy.sh sets these from the commit it built). Clients compare
+/// What's deployed (the deploy sets these from the commit it built). Clients compare
 /// `ui` with the page they run and the desktop compares `shell` with its program, so each offers
 /// an update only when its own part changed. No sign-in: the repo is public, and it's tailnet-only.
 async fn version() -> Response {

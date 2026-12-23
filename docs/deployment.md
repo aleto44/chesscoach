@@ -14,37 +14,34 @@ Both pull before they start work and push when they're done. Neither one is what
 
 ## The server
 
+A deploy script shared by all the apps on the server (it lives there, not here) checks GitHub every
+minute. When `origin/main` moved, it:
+
+1. Builds that commit into a new image while the old container keeps serving. The build type-checks,
+   runs the server's tests and the quick `check-*.mjs` scripts, and compiles the server, so a commit
+   that fails any of them never goes live.
+2. Copies the database, installs `deploy/docker-compose.yml` and switches containers.
+3. Checks that the new version is healthy and that no games, drills or attempts went missing. If not,
+   the old version comes back by itself. The reason goes to the owner's phone, and that commit isn't tried
+   again until a newer one lands, or until `chesscoach-deploy now`.
+
 `/srv/services/chesscoach` on laptop-server holds:
 
 | Path | What it is |
 | --- | --- |
-| `repo/` | Fetch-only clone the deploys build from. |
-| `src/` | The deployed commit's files. Replaced on every deploy; never edit it. |
 | `.env` | What's deployed: commit, subject, time, and the `ui` and `shell` hashes. |
-| `state/` | `deployed`, `failed`, `hold`, `build.log`, and the lock. |
-| `data/`, `claude/` | The database and the coach's sign-in. Untouched by deploys. |
-
-`chesscoach-deploy.timer` runs `chesscoach-deploy auto` every minute
-(`deploy/auto-deploy.sh` and `deploy/systemd/`; a deploy installs newer copies of both). When
-`origin/main` moved:
-
-1. Exports that commit into a new source folder and builds the image while the old container keeps
-   serving. `npm run build` type-checks and the server is compiled, so a commit that doesn't build
-   never goes live.
-2. Swaps containers and waits for the health check. If the new one isn't healthy, the previous image
-   comes back.
-3. Records the commit. A failure is kept in `state/failed`, and server-watch alerts on it
-   (`chesscoach_deploy`). That commit isn't tried again until a newer one lands, or until
-   `chesscoach-deploy now`.
+| `state/`, `repo/` | The deploy's own notes, `build.log`, and the clone it builds from. |
+| `data/`, `claude/` | The database and the coach's sign-in. |
 
 Commands on the server:
 
 - `chesscoach-deploy now`: deploy `main` right away and show the output. From the desktop,
   `scripts/deploy.ps1` does the same and skips the wait.
 - `chesscoach-deploy status`: what's deployed, what's on `main`, failures and holds.
-- `chesscoach-deploy rollback`: back to the image before the last deploy. The next commit on `main`
+- `chesscoach-deploy rollback`: back to the version before the last deploy. The next commit on `main`
   deploys as usual.
 - `chesscoach-deploy hold [why]` / `release`: pause or resume automatic deploys.
+- `app-deploy chesscoach check`: run the build's checks on uncommitted work in `/srv/dev/chesscoach`.
 
 `GET /api/version` (no sign-in) says what's deployed: `commit`, `subject`, `deployedAt`, `ui` and
 `shell`.
@@ -91,5 +88,6 @@ A deploy that changes neither, such as a server-only fix, asks nothing of the cl
 - For the desktop program itself, `cargo run -p chesscoach` opens a window at the server from
   `server.json`.
 - `main` deploys as soon as it's pushed, so check before pushing: `npx tsc --noEmit`, plus the
-  `check-*.mjs` scripts for what you touched. The server's build is the last gate.
+  `check-*.mjs` scripts for what you touched (Node 24; on the server, `app-deploy chesscoach check`
+  runs everything the build checks). The build is the last gate.
 - If both clones change at once, git stops the second push. Pull (rebase) and push again.
