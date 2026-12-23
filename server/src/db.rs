@@ -1,19 +1,38 @@
 //! SQLite storage: games and their moves, plus the tangents and chat that belong to each game.
 //! Eval / cp-loss columns on `moves` are filled in later by game analysis (review mode).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use rusqlite::{params, Connection, OptionalExtension, Row};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use crate::ctx::State;
 
-pub struct Db(Mutex<Connection>);
+/// The one connection that writes, and the file it has open (for `read`).
+pub struct Db(Mutex<Connection>, PathBuf);
 
 impl Db {
     pub(crate) fn conn(&self) -> std::sync::MutexGuard<'_, Connection> {
         self.0.lock().unwrap()
     }
+
+    /// Runs a read that can take a while (the puzzle file, every move of every game) on a read-only
+    /// connection of its own and off the async threads, so nothing else waits for it. In WAL mode
+    /// it sees everything saved before it started, and saves go on meanwhile.
+    pub(crate) async fn read<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&Connection) -> Result<T, String> + Send + 'static,
+    ) -> Result<T, String> {
+        let path = self.1.clone();
+        tokio::task::spawn_blocking(move || f(&open_read_only(&path).map_err(err)?)).await.map_err(err)?
+    }
+}
+
+/// A connection that can't write, whatever SQL it's given.
+pub(crate) fn open_read_only(path: &Path) -> rusqlite::Result<Connection> {
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+    conn.pragma_update(None, "query_only", true)?;
+    Ok(conn)
 }
 
 /// Append-only; each entry runs once and bumps `user_version`.
@@ -312,10 +331,7 @@ impl Db {
             tx.commit()?;
         }
         conn.pragma_update(None, "foreign_keys", true)?;
-        if let Some(dir) = path.parent() {
-            crate::puzzles::attach(&conn, dir)?;
-        }
-        Ok(Self(Mutex::new(conn)))
+        Ok(Self(Mutex::new(conn), path.to_path_buf()))
     }
 
     pub fn setting(&self, key: &str) -> Option<serde_json::Value> {

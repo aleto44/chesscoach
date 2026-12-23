@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 use crate::ctx::State;
 
@@ -33,22 +33,14 @@ fn from_lichess(lichess: f64) -> i64 {
     (a.0 + (lichess - a.1) / (b.1 - a.1) * (b.0 - a.0)).round() as i64
 }
 
-fn open(main: &str) -> Result<Connection, String> {
-    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-    let conn = Connection::open_with_flags(main, flags).map_err(|e| e.to_string())?;
-    conn.pragma_update(None, "query_only", true).map_err(|e| e.to_string())?;
-    if let Some(dir) = std::path::Path::new(main).parent() {
-        let pz = dir.join(crate::puzzles::FILE);
-        if pz.exists() {
-            // A read-only connection attaches read-only too.
-            let _ = conn.execute("ATTACH DATABASE ?1 AS pz", [pz.to_string_lossy()]);
-        }
-    }
+/// Gives a read-only connection (`Db::read`) what the coach's queries use: the puzzles and `chesscom(x)`.
+fn prepare(conn: &Connection) -> Result<(), String> {
+    // Without a puzzle file, or with a broken one, the rest still answers.
+    let _ = crate::puzzles::attach(conn);
     conn.create_scalar_function("chesscom", 1, FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC, |ctx| {
         Ok(ctx.get::<Option<f64>>(0)?.map(from_lichess))
     })
-    .map_err(|e| e.to_string())?;
-    Ok(conn)
+    .map_err(|e| e.to_string())
 }
 
 fn cell(v: ValueRef) -> Value {
@@ -113,12 +105,11 @@ fn run(conn: &Connection, sql: &str) -> Result<Value, String> {
 
 /// `query_data`: one read-only SELECT, or the schema when `sql` is empty.
 pub async fn db_coach_query(db: State<'_, Db>, sql: Option<String>) -> Result<Value, String> {
-    let path = db.conn().path().map(str::to_string).ok_or("the database has no file")?;
-    tokio::task::spawn_blocking(move || {
-        let conn = open(&path)?;
+    db.read(move |conn| {
+        prepare(conn)?;
         let sql = sql.unwrap_or_default();
         if sql.trim().is_empty() {
-            return schema(&conn);
+            return schema(conn);
         }
         let handle = conn.get_interrupt_handle();
         let (done, wait) = std::sync::mpsc::channel::<()>();
@@ -127,12 +118,11 @@ pub async fn db_coach_query(db: State<'_, Db>, sql: Option<String>) -> Result<Va
                 handle.interrupt();
             }
         });
-        let result = run(&conn, &sql);
+        let result = run(conn, &sql);
         let _ = done.send(());
         result.map_err(|e| if e.contains("interrupted") { format!("The query took over {}s and was stopped: narrow it down.", TIMEOUT.as_secs()) } else { e })
     })
     .await
-    .map_err(|e| e.to_string())?
 }
 
 #[cfg(test)]
@@ -154,7 +144,8 @@ mod tests {
         let file = dir.join("t.db");
         let _ = std::fs::remove_file(&file);
         Connection::open(&file).unwrap().execute_batch("CREATE TABLE t (x INTEGER); INSERT INTO t VALUES (1);").unwrap();
-        let conn = open(file.to_str().unwrap()).unwrap();
+        let conn = crate::db::open_read_only(&file).unwrap();
+        prepare(&conn).unwrap();
         assert!(run(&conn, "DELETE FROM t").is_err());
         assert!(run(&conn, "SELECT 1; DELETE FROM t").is_err());
         assert!(run(&conn, "INSERT INTO t VALUES (2)").is_err());

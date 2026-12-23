@@ -1,5 +1,6 @@
-//! Lichess puzzles (database.lichess.org, CC0). Downloaded once into their own SQLite file, which
-//! is attached to the main connection as `pz`. The student's attempts live in the main database
+//! Lichess puzzles (database.lichess.org, CC0). Downloaded once into their own SQLite file. Lookups
+//! read it through `Db::read`, attached there as `pz`: never on the main connection, where a slow
+//! one would keep the whole app waiting. The student's attempts live in the main database
 //! (`puzzle_attempts`), so downloading a newer puzzle set never loses them.
 
 use std::io::Read;
@@ -51,20 +52,13 @@ CREATE TABLE tag_counts (tag TEXT PRIMARY KEY, kind TEXT NOT NULL, count INTEGER
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 "#;
 
-/// Attaches the puzzle file if it has been downloaded. Safe to call again after a new download.
-pub fn attach(conn: &Connection, dir: &Path) -> rusqlite::Result<bool> {
-    let _ = conn.execute_batch("DETACH DATABASE pz");
-    let path = dir.join(FILE);
-    if !path.exists() {
+/// Attaches the puzzle file, next to the connection's own file, as `pz`. False if it isn't downloaded.
+pub fn attach(conn: &Connection) -> Result<bool, String> {
+    let Some(path) = conn.path().map(|main| Path::new(main).with_file_name(FILE)).filter(|p| p.exists()) else {
         return Ok(false);
-    }
-    conn.execute("ATTACH DATABASE ?1 AS pz", [path.to_string_lossy()])?;
+    };
+    conn.execute("ATTACH DATABASE ?1 AS pz", [path.to_string_lossy()]).map_err(err)?;
     Ok(true)
-}
-
-fn attached(conn: &Connection) -> bool {
-    conn.query_row("SELECT 1 FROM pragma_database_list WHERE name = 'pz'", [], |_| Ok(()))
-        .is_ok()
 }
 
 fn err(e: impl std::fmt::Display) -> String {
@@ -79,6 +73,8 @@ pub struct Import {
     cancel: Arc<AtomicBool>,
     /// The latest progress, for a phone that opens the puzzle screen mid-download.
     last: Mutex<Option<Progress>>,
+    /// Held while a new puzzle file takes the old one's place, so a download and `tidy` can't cross.
+    swap: Mutex<()>,
 }
 
 #[derive(Serialize, Clone)]
@@ -107,14 +103,45 @@ impl<R: Read> Read for Counting<R> {
     }
 }
 
+/// An empty puzzle file at `dest`, to be filled in one transaction.
+fn create(dest: &Path) -> Result<Connection, String> {
+    let _ = std::fs::remove_file(dest);
+    let conn = Connection::open(dest).map_err(err)?;
+    conn.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;").map_err(err)?;
+    conn.execute_batch(SCHEMA).map_err(err)?;
+    Ok(conn)
+}
+
+/// Fills the tag table and the indexes from the finished `puzzles` table. The tags go in sorted, all at
+/// once: added puzzle by puzzle, neighbours in the table end up all over the file, and reading one
+/// theme's tags takes thousands of separate disk reads. `meta.sorted` says the file was made this way.
+fn index(tx: &Connection) -> Result<(), String> {
+    tx.execute(
+        "INSERT INTO puzzle_tags (tag, rating, puzzle)
+             SELECT DISTINCT j.value, p.rating, p.id
+             FROM puzzles p, json_each('[' || replace(json_quote(p.themes || ' ' || p.openings), ' ', '\",\"') || ']') j
+             WHERE j.value != '' AND j.value NOT IN (SELECT value FROM json_each(?1))
+             ORDER BY 1, 2, 3",
+        [json!(UNINDEXED).to_string()],
+    )
+    .map_err(err)?;
+    tx.execute_batch(
+        "CREATE INDEX puzzles_rating ON puzzles(rating);
+         CREATE INDEX puzzles_lichess ON puzzles(lichess_id);
+         INSERT INTO tag_counts (tag, kind, count)
+             SELECT tag, CASE WHEN tag GLOB '[a-z]*' THEN 'theme' ELSE 'variation' END, count(*)
+             FROM puzzle_tags GROUP BY tag;
+         UPDATE tag_counts SET kind = 'family' WHERE tag IN
+             (SELECT DISTINCT substr(openings, 1, instr(openings || ' ', ' ') - 1) FROM puzzles WHERE openings != '');
+         INSERT INTO meta (key, value) VALUES ('sorted', '1');",
+    )
+    .map_err(err)
+}
+
 /// Streams the Lichess file into `dest` (a fresh SQLite file): decompress, filter, insert, index.
 /// `progress(phase, kept)` is called every few thousand rows; returning false cancels.
 pub fn build(compressed: impl Read, dest: &Path, mut progress: impl FnMut(&'static str, u64) -> bool) -> Result<u64, String> {
-    let _ = std::fs::remove_file(dest);
-    let mut conn = Connection::open(dest).map_err(err)?;
-    conn.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;").map_err(err)?;
-    conn.execute_batch(SCHEMA).map_err(err)?;
-
+    let mut conn = create(dest)?;
     let decoder = zstd::stream::read::Decoder::new(compressed).map_err(err)?;
     let mut csv = csv::Reader::from_reader(decoder);
     let mut kept = 0u64;
@@ -126,7 +153,6 @@ pub fn build(compressed: impl Read, dest: &Path, mut progress: impl FnMut(&'stat
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             )
             .map_err(err)?;
-        let mut tag = tx.prepare("INSERT OR IGNORE INTO puzzle_tags (tag, rating, puzzle) VALUES (?1, ?2, ?3)").map_err(err)?;
         let mut record = csv::StringRecord::new();
         // PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags
         while csv.read_record(&mut record).map_err(err)? {
@@ -141,12 +167,6 @@ pub fn build(compressed: impl Read, dest: &Path, mut progress: impl FnMut(&'stat
             puzzle
                 .execute(params![&record[0], &record[1], &record[2], rating, plays, themes, openings, game])
                 .map_err(err)?;
-            let id = tx.last_insert_rowid();
-            for t in themes.split(' ').chain(openings.split(' ')) {
-                if !t.is_empty() && !UNINDEXED.contains(&t) {
-                    tag.execute(params![t, rating, id]).map_err(err)?;
-                }
-            }
             kept += 1;
             if kept % 5000 == 0 && !progress("download", kept) {
                 return Err("cancelled".into());
@@ -154,21 +174,78 @@ pub fn build(compressed: impl Read, dest: &Path, mut progress: impl FnMut(&'stat
         }
     }
     progress("index", kept);
-    tx.execute_batch(
-        "CREATE INDEX puzzles_rating ON puzzles(rating);
-         CREATE INDEX puzzles_lichess ON puzzles(lichess_id);
-         INSERT INTO tag_counts (tag, kind, count)
-             SELECT tag, CASE WHEN tag GLOB '[a-z]*' THEN 'theme' ELSE 'variation' END, count(*)
-             FROM puzzle_tags GROUP BY tag;
-         UPDATE tag_counts SET kind = 'family' WHERE tag IN
-             (SELECT DISTINCT substr(openings, 1, instr(openings || ' ', ' ') - 1) FROM puzzles WHERE openings != '');",
-    )
-    .map_err(err)?;
+    index(&tx)?;
     tx.execute("INSERT INTO meta (key, value) VALUES ('imported_at', datetime('now')), ('count', ?1)", [kept as i64])
         .map_err(err)?;
     tx.commit().map_err(err)?;
     conn.execute_batch("PRAGMA journal_mode = DELETE; ANALYZE;").map_err(err)?;
     Ok(kept)
+}
+
+/// Puts a finished puzzle file in place. Lookups that have the old one open finish on it.
+fn put_in_place(new: &Path, dir: &Path) -> Result<(), String> {
+    // It was written without waiting for the disk (synchronous = OFF): wait once, before it counts.
+    std::fs::File::open(new).and_then(|f| f.sync_all()).map_err(err)?;
+    std::fs::rename(new, dir.join(FILE)).map_err(err)
+}
+
+/// Rewrites a puzzle file downloaded before the tags were stored in order (see `index`), once, in the
+/// background after the server starts. Same puzzles, same ids, same tables, so an older server reads it
+/// too. Lookups use the old file until the new one is ready; cut off, it starts over next time.
+pub fn tidy(app: &AppHandle) {
+    let started = std::time::Instant::now();
+    let part = app.data_dir().join(format!("{FILE}.tidy"));
+    match tidy_file(app.data_dir(), &part, &app.state::<Import>().swap) {
+        Ok(true) => eprintln!("puzzle file put in order in {:.0?}", started.elapsed()),
+        Ok(false) => {}
+        Err(e) => eprintln!("the puzzle file couldn't be put in order (it still works, only slower): {e}"),
+    }
+    let _ = std::fs::remove_file(&part);
+}
+
+fn tidy_file(dir: &Path, part: &Path, swap: &Mutex<()>) -> Result<bool, String> {
+    let file = dir.join(FILE);
+    // Which download a file came from, and whether it's in order.
+    let meta = |key: &str| -> Result<Option<String>, String> {
+        let conn = Connection::open_with_flags(&file, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(err)?;
+        conn.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0)).optional().map_err(err)
+    };
+    if !file.exists() || meta("sorted")?.is_some() {
+        return Ok(false);
+    }
+    let imported = meta("imported_at")?;
+    let mut conn = create(part)?;
+    conn.execute("ATTACH DATABASE ?1 AS old", [file.to_string_lossy()]).map_err(err)?;
+    let tx = conn.transaction().map_err(err)?;
+    tx.execute_batch(
+        "INSERT INTO puzzles (id, lichess_id, fen, moves, rating, plays, themes, openings, game)
+             SELECT id, lichess_id, fen, moves, rating, plays, themes, openings, game FROM old.puzzles ORDER BY id;
+         INSERT INTO meta (key, value) SELECT key, value FROM old.meta;",
+    )
+    .map_err(err)?;
+    index(&tx)?;
+    // Nothing lost on the way: as many puzzles as were downloaded, and every tag as often as before.
+    let same: bool = tx
+        .query_row(
+            "SELECT (SELECT count(*) FROM main.puzzles) = (SELECT CAST(value AS INTEGER) FROM old.meta WHERE key = 'count')
+                AND NOT EXISTS (SELECT * FROM old.tag_counts EXCEPT SELECT * FROM main.tag_counts)
+                AND NOT EXISTS (SELECT * FROM main.tag_counts EXCEPT SELECT * FROM old.tag_counts)",
+            [],
+            |r| r.get(0),
+        )
+        .map_err(err)?;
+    if !same {
+        return Err("the new file doesn't have the same puzzles".into());
+    }
+    tx.commit().map_err(err)?;
+    conn.execute_batch("DETACH DATABASE old; PRAGMA journal_mode = DELETE; ANALYZE;").map_err(err)?;
+    drop(conn);
+    let _swap = swap.lock().unwrap();
+    if meta("imported_at")? != imported {
+        return Ok(false); // a newer set was downloaded meanwhile, already in order
+    }
+    put_in_place(part, dir)?;
+    Ok(true)
 }
 
 /// Starts downloading the puzzle set in the background. Progress arrives as `puzzle-import` events.
@@ -221,12 +298,9 @@ fn download(app: &AppHandle, cancel: &AtomicBool, emit: &dyn Fn(Progress)) -> Re
             return Err(e);
         }
     };
-    // Swap the new file in while nothing else uses the connection.
-    let db = app.state::<Db>();
-    let conn = db.conn();
-    let _ = conn.execute_batch("DETACH DATABASE pz");
-    std::fs::rename(&part, dir.join(FILE)).map_err(err)?;
-    attach(&conn, &dir).map_err(err)?;
+    let import = app.state::<Import>();
+    let _swap = import.swap.lock().unwrap();
+    put_in_place(&part, &dir)?;
     Ok(kept)
 }
 
@@ -271,10 +345,13 @@ pub struct Filter {
 }
 
 /// What's downloaded, the student's puzzle rating and the tags to filter by.
-pub fn puzzle_status(db: State<Db>) -> Result<Value, String> {
-    let conn = db.conn();
-    let (rating, attempts) = student_rating(&conn)?;
-    if !attached(&conn) {
+pub async fn puzzle_status(db: State<'_, Db>) -> Result<Value, String> {
+    db.read(status).await
+}
+
+fn status(conn: &Connection) -> Result<Value, String> {
+    let (rating, attempts) = student_rating(conn)?;
+    if !attach(conn)? {
         return Ok(json!({ "installed": false, "rating": rating, "attempts": attempts }));
     }
     let count: i64 = conn
@@ -293,9 +370,12 @@ pub fn puzzle_status(db: State<Db>) -> Result<Value, String> {
 }
 
 /// Random unseen puzzles in the rating window matching the filter.
-pub fn puzzle_find(db: State<Db>, filter: Filter) -> Result<Vec<Puzzle>, String> {
-    let conn = db.conn();
-    if !attached(&conn) {
+pub async fn puzzle_find(db: State<'_, Db>, filter: Filter) -> Result<Vec<Puzzle>, String> {
+    db.read(move |conn| find(conn, &filter)).await
+}
+
+fn find(conn: &Connection, filter: &Filter) -> Result<Vec<Puzzle>, String> {
+    if !attach(conn)? {
         return Err("The puzzle set isn't downloaded yet.".into());
     }
     let limit = filter.limit.clamp(1, 50);
@@ -355,15 +435,18 @@ pub fn puzzle_find(db: State<Db>, filter: Filter) -> Result<Vec<Puzzle>, String>
 }
 
 /// One puzzle by its Lichess id (a missed-puzzle drill replays the opponent's move that set it up).
-pub fn puzzle_get(db: State<Db>, id: String) -> Result<Option<Puzzle>, String> {
-    let conn = db.conn();
-    if !attached(&conn) {
+pub async fn puzzle_get(db: State<'_, Db>, id: String) -> Result<Option<Puzzle>, String> {
+    db.read(move |conn| get(conn, &id)).await
+}
+
+fn get(conn: &Connection, id: &str) -> Result<Option<Puzzle>, String> {
+    if !attach(conn)? {
         return Ok(None);
     }
     let split = |s: String| s.split(' ').filter(|t| !t.is_empty()).map(String::from).collect::<Vec<_>>();
     conn.query_row(
         "SELECT lichess_id, fen, moves, rating, plays, themes, openings, game FROM pz.puzzles WHERE lichess_id = ?1",
-        [&id],
+        [id],
         |r| {
             Ok(Puzzle {
                 id: r.get(0)?,
@@ -600,6 +683,8 @@ pub fn profile(conn: &Connection) -> Result<Value, String> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn mastery_xp() {
         use super::{xp_for, Level};
@@ -634,6 +719,234 @@ mod tests {
         assert_eq!((m[0].theme.as_str(), m[0].n, m[0].solved, m[0].level.xp, m[0].level.stars), ("fork", 11, 10, 100, 1));
         assert_eq!((m[1].theme.as_str(), m[1].level.xp), ("pin", 10));
         assert_eq!(super::mastery(&conn, Some(&["pin".to_string()])).unwrap().len(), 1);
+    }
+
+    /// A folder of its own for one test's files.
+    fn folder(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("cc-puzzles-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    const THEMES: [&str; 6] = ["fork short", "pin long middlegame", "mate mateIn1 oneMove", "endgame crushing", "fork pin", "middlegame"];
+    const OPENINGS: [&str; 4] = ["", "Pirc_Defense Pirc_Defense_Classical_Variation", "Caro-Kann_Defense", "Queens_Pawn_Game"];
+
+    /// Made-up puzzle `i`: its rating, themes and openings.
+    fn made_up(i: usize) -> (i64, &'static str, &'static str) {
+        (600 + (i as i64 * 7919) % 2000, THEMES[i % 6], OPENINGS[i / 6 % 4])
+    }
+
+    /// `n` made-up puzzles as Lichess's compressed file has them, with some the import leaves out.
+    fn lichess_file(n: usize) -> Vec<u8> {
+        let mut csv = String::from("PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags\n");
+        for i in 0..n {
+            let (rating, themes, openings) = made_up(i);
+            csv += &format!("p{i},fen{i},e2e4 e7e5,{rating},75,95,5000,{themes},https://lichess.org/g{i}#1,{openings}\n");
+            csv += &format!("unliked{i},fen,e2e4 e7e5,{rating},75,10,5000,{themes},https://lichess.org/u{i}#1,{openings}\n");
+        }
+        zstd::encode_all(csv.as_bytes(), 1).unwrap()
+    }
+
+    /// A file as the app made it before: each puzzle's tags added along with the puzzle.
+    fn old_file(dest: &Path, n: usize) {
+        let conn = create(dest).unwrap();
+        for i in 0..n {
+            let (rating, themes, openings) = made_up(i);
+            conn.execute(
+                "INSERT INTO puzzles (lichess_id, fen, moves, rating, plays, themes, openings, game) VALUES (?1, ?2, 'e2e4 e7e5', ?3, 5000, ?4, ?5, ?6)",
+                params![format!("p{i}"), format!("fen{i}"), rating, themes, openings, format!("g{i}#1")],
+            )
+            .unwrap();
+            let id = conn.last_insert_rowid();
+            for t in themes.split(' ').chain(openings.split(' ')) {
+                if !t.is_empty() && !UNINDEXED.contains(&t) {
+                    conn.execute("INSERT OR IGNORE INTO puzzle_tags (tag, rating, puzzle) VALUES (?1, ?2, ?3)", params![t, rating, id]).unwrap();
+                }
+            }
+        }
+        conn.execute_batch(
+            "CREATE INDEX puzzles_rating ON puzzles(rating);
+             CREATE INDEX puzzles_lichess ON puzzles(lichess_id);
+             INSERT INTO tag_counts (tag, kind, count)
+                 SELECT tag, CASE WHEN tag GLOB '[a-z]*' THEN 'theme' ELSE 'variation' END, count(*) FROM puzzle_tags GROUP BY tag;
+             UPDATE tag_counts SET kind = 'family' WHERE tag IN
+                 (SELECT DISTINCT substr(openings, 1, instr(openings || ' ', ' ') - 1) FROM puzzles WHERE openings != '');",
+        )
+        .unwrap();
+        conn.execute("INSERT INTO meta (key, value) VALUES ('imported_at', '2026-01-02 03:04:05'), ('count', ?1)", [n as i64]).unwrap();
+    }
+
+    /// Every row of the tables a lookup reads.
+    fn contents(file: &Path) -> Vec<String> {
+        let conn = Connection::open(file).unwrap();
+        let mut out = Vec::new();
+        for sql in [
+            "SELECT concat_ws('|', id, lichess_id, fen, moves, rating, plays, themes, openings, game) FROM puzzles ORDER BY id",
+            "SELECT concat_ws('|', tag, rating, puzzle) FROM puzzle_tags ORDER BY tag, rating, puzzle",
+            "SELECT concat_ws('|', tag, kind, count) FROM tag_counts ORDER BY tag",
+        ] {
+            let mut stmt = conn.prepare(sql).unwrap();
+            out.extend(stmt.query_map([], |r| r.get::<_, String>(0)).unwrap().map(Result::unwrap));
+        }
+        out
+    }
+
+    /// How often reading the tags in order has to jump to another place in the file, of how many pages.
+    fn jumps(file: &Path) -> (usize, usize) {
+        let conn = Connection::open(file).unwrap();
+        let mut stmt = conn.prepare("SELECT pageno FROM dbstat WHERE name = 'puzzle_tags' AND pagetype = 'leaf' ORDER BY path").unwrap();
+        let pages: Vec<i64> = stmt.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+        (pages.windows(2).filter(|w| w[1] != w[0] + 1).count(), pages.len())
+    }
+
+    #[test]
+    fn an_old_file_is_put_in_order_once() {
+        let dir = folder("tidy");
+        let (file, part, swap) = (dir.join(FILE), dir.join("part"), Mutex::new(()));
+        assert_eq!(tidy_file(&dir, &part, &swap), Ok(false), "nothing downloaded");
+        old_file(&file, 20_000);
+        let before = contents(&file);
+        let (old_jumps, old_pages) = jumps(&file);
+        assert!(old_jumps > old_pages / 2, "the old way scatters the tags: {old_jumps} of {old_pages}");
+
+        assert_eq!(tidy_file(&dir, &part, &swap), Ok(true));
+        assert!(contents(&file) == before, "the same puzzles, ids, tags and counts");
+        let (new_jumps, new_pages) = jumps(&file);
+        assert!(new_jumps * 20 < new_pages, "tags next to each other: {new_jumps} jumps in {new_pages} pages");
+        let conn = Connection::open(&file).unwrap();
+        let imported: String = conn.query_row("SELECT value FROM meta WHERE key = 'imported_at'", [], |r| r.get(0)).unwrap();
+        assert_eq!(imported, "2026-01-02 03:04:05");
+        assert!(!part.exists());
+        assert_eq!(tidy_file(&dir, &part, &swap), Ok(false), "only once");
+
+        // A fresh download is the same, and already in order.
+        let fresh = dir.join("fresh.db");
+        assert_eq!(build(&lichess_file(20_000)[..], &fresh, |_, _| true), Ok(20_000));
+        assert!(contents(&fresh) == before);
+        assert!(jumps(&fresh).0 * 20 < new_pages);
+        std::fs::rename(&fresh, &file).unwrap();
+        assert_eq!(tidy_file(&dir, &part, &swap), Ok(false));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_damaged_file_is_left_alone() {
+        let dir = folder("damaged");
+        let (file, part) = (dir.join(FILE), dir.join("part"));
+        old_file(&file, 500);
+        Connection::open(&file).unwrap().execute("DELETE FROM puzzles WHERE id = 7", []).unwrap();
+        let before = contents(&file);
+        assert!(tidy_file(&dir, &part, &Mutex::new(())).is_err());
+        assert!(contents(&file) == before);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn filter(themes: &[&str], opening: Option<&str>, min_rating: i64, max_rating: i64, exclude: &[&str]) -> Filter {
+        let own = |s: &[&str]| s.iter().map(|t| t.to_string()).collect();
+        Filter { themes: own(themes), opening: opening.map(String::from), min_rating, max_rating, limit: 50, exclude: own(exclude) }
+    }
+
+    #[test]
+    fn picks_follow_the_filter() {
+        let dir = folder("find");
+        let n = 3000;
+        build(&lichess_file(n)[..], &dir.join(FILE), |_, _| true).unwrap();
+        let db = Db::open(&dir.join("chesscoach.db")).unwrap();
+        for id in ["p0", "p24"] {
+            record(&db, id.into(), 1500, vec!["fork".into()], true, None).unwrap();
+        }
+        let conn = db.conn();
+        attach(&conn).unwrap();
+        // The windows are narrow enough that everything that fits is returned, so the whole answer can be checked.
+        for (themes, opening, lo, hi, exclude) in [
+            (&[][..], None, 600, 625, &[][..]),
+            (&["fork"][..], None, 600, 680, &["p4"][..]),
+            (&["fork", "mateIn1"][..], None, 900, 960, &[][..]),
+            (&[][..], Some("Pirc_Defense"), 1000, 1100, &[][..]),
+            (&["pin", "endgame"][..], Some("Caro-Kann_Defense"), 600, 800, &[][..]),
+            (&["noSuchTheme"][..], None, 600, 2600, &[][..]),
+        ] {
+            let f = filter(themes, opening, lo, hi, exclude);
+            conn.execute_batch("DETACH DATABASE pz").unwrap();
+            let found = find(&conn, &f).unwrap();
+            let mut got: Vec<String> = found.iter().map(|p| p.id.clone()).collect();
+            let mut want: Vec<String> = (0..n)
+                .filter(|&i| {
+                    let (rating, own, openings) = made_up(i);
+                    (lo..=hi).contains(&rating)
+                        && (themes.is_empty() || own.split(' ').any(|t| themes.contains(&t)))
+                        && opening.is_none_or(|o| openings.split(' ').any(|t| t == o))
+                })
+                .map(|i| format!("p{i}"))
+                .filter(|id| !exclude.contains(&id.as_str()) && id != "p0" && id != "p24")
+                .collect();
+            got.sort();
+            want.sort();
+            assert!(want.len() < 50 && (want.is_empty() == (themes == ["noSuchTheme"])), "{} fit", want.len());
+            assert_eq!(got, want, "{themes:?} {opening:?}");
+        }
+        // More than asked for fits: a full set, another one each time.
+        let ids = || {
+            conn.execute_batch("DETACH DATABASE pz").unwrap();
+            find(&conn, &filter(&["fork"], None, 600, 2600, &[])).unwrap().into_iter().map(|p| p.id).collect::<Vec<_>>()
+        };
+        let (a, b) = (ids(), ids());
+        assert_eq!((a.len(), b.len()), (50, 50));
+        assert_ne!(a, b);
+        drop(conn);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Saves and other reads go on while a lookup waits for the disk. The wait is made here by locking
+    /// the puzzle file until the save is done.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_slow_lookup_blocks_nothing() {
+        use crate::remote::dispatch;
+        use std::time::Duration;
+        let dir = folder("slow");
+        build(&lichess_file(100)[..], &dir.join(FILE), |_, _| true).unwrap();
+        let app = crate::start(dir.clone(), None).await.unwrap();
+        let disk = Connection::open(dir.join(FILE)).unwrap();
+        disk.execute_batch("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE").unwrap();
+        let call = |cmd: &'static str, args: Value| {
+            let app = app.clone();
+            tokio::spawn(async move { dispatch(&app, "test", cmd, &args).await })
+        };
+        let any = json!({ "filter": { "themes": ["fork"], "opening": null, "minRating": 600, "maxRating": 2600, "limit": 10 } });
+        let lookup = call("puzzle_find", any.clone());
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let save = tokio::time::timeout(Duration::from_secs(3), call("db_set_setting", json!({ "key": "k", "value": 1 }))).await;
+        let waiting = !lookup.is_finished();
+        drop(disk);
+        save.expect("the save waited for the lookup").unwrap().unwrap();
+        assert!(waiting);
+        assert_eq!(lookup.await.unwrap().unwrap().as_array().unwrap().len(), 10);
+
+        // The other way round: the slow reads answer while something else has the main connection.
+        for (cmd, args) in [
+            ("puzzle_find", any),
+            ("puzzle_get", json!({ "id": "p1" })),
+            ("puzzle_status", json!({})),
+            ("db_training_games", json!({ "realOnly": true, "limit": 10 })),
+            ("db_coach_query", json!({ "sql": "SELECT count(*) FROM pz.puzzles" })),
+        ] {
+            let db = app.state::<Db>();
+            let busy = db.conn();
+            let answer = tokio::time::timeout(Duration::from_secs(5), call(cmd, args)).await;
+            drop(busy);
+            answer.unwrap_or_else(|_| panic!("{cmd} waited for the main connection")).unwrap().unwrap();
+        }
+
+        // What was just saved counts at once: a puzzle tried isn't picked again.
+        let all = || call("puzzle_find", json!({ "filter": { "themes": ["mate"], "minRating": 600, "maxRating": 2600, "limit": 50 } }));
+        let before = all().await.unwrap().unwrap();
+        let tried = before[0]["id"].clone();
+        call("puzzle_record", json!({ "id": tried, "rating": 1500, "themes": ["mate"], "correct": true })).await.unwrap().unwrap();
+        let after = all().await.unwrap().unwrap();
+        assert_eq!(after.as_array().unwrap().len(), before.as_array().unwrap().len() - 1);
+        assert!(after.as_array().unwrap().iter().all(|p| p["id"] != tried));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Builds the real puzzle file from a local download:

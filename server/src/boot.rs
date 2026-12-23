@@ -10,7 +10,7 @@ use crate::{puzzles, stats};
 
 /// `prefer`: the game the device had open last time (kept if it still exists), else the latest.
 /// Games abandoned before the student moved go first, as they did on every launch.
-pub fn app_boot(db: State<Db>, prefer: Option<i64>) -> Result<Value, String> {
+pub async fn app_boot(db: State<'_, Db>, prefer: Option<i64>) -> Result<Value, String> {
     db::db_prune_empty_games(db.clone(), prefer)?;
     let mut game = match prefer {
         Some(id) => db::db_load_game(db.clone(), id)?,
@@ -26,6 +26,6 @@ pub fn app_boot(db: State<Db>, prefer: Option<i64>) -> Result<Value, String> {
         "settings": db::db_get_settings(db.clone())?,
         "drillCounts": stats::db_drill_counts(db.clone())?,
         // The puzzle set is optional; the app works without knowing about it yet.
-        "puzzles": puzzles::puzzle_status(db.clone()).ok(),
+        "puzzles": puzzles::puzzle_status(db.clone()).await.ok(),
     }))
 }

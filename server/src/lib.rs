@@ -50,6 +50,8 @@ pub async fn start(data: PathBuf, web: Option<PathBuf>) -> Result<Ctx, String> {
     });
     let mcp = mcp::start(ctx.clone()).await.map_err(|e| format!("could not start the coach's tools: {e}"))?;
     let _ = ctx.0.mcp.set(mcp);
+    let tidy = ctx.clone();
+    std::thread::spawn(move || puzzles::tidy(&tidy));
     Ok(ctx)
 }
 

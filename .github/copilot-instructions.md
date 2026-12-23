@@ -279,6 +279,9 @@ in its text as `[words](#s1)`; the chat renders those as buttons that open the s
 
 - Match the surrounding code: short doc comments that explain *why*, small zustand stores, plain
   functions over classes.
+- The server saves through one database connection behind a lock (`db.conn()`), so hold it only for quick
+  work. A read that can take a while, and anything in the puzzle file, goes through `Db::read`
+  (`server/src/db.rs`), which has a read-only connection of its own.
 - Chessground is patched via `patches/chessground+9.2.1.patch` (patch-package). Edit
   `node_modules/chessground/dist/*.js`, then run `npx patch-package chessground`.
 - Check with `npx tsc --noEmit`; run the web UI with `npm run dev` (port 1420).

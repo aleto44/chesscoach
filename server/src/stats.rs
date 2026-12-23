@@ -254,10 +254,15 @@ pub fn db_drill_overview(db: State<Db>, limit: i64) -> Result<Value, String> {
 /// Analyzed, finished games with their moves and evals, newest first, for the trainers that work
 /// from the student's own positions (convert/defend, find the plan, opening leaks). `real_only`
 /// keeps rated and imported games (the student's unaided play); `max_ply` cuts each game short.
-pub fn db_training_games(db: State<Db>, real_only: bool, max_ply: Option<i64>, limit: i64) -> Result<Value, String> {
-    let conn = db.conn();
+pub async fn db_training_games(db: State<'_, Db>, real_only: bool, max_ply: Option<i64>, limit: i64) -> Result<Value, String> {
+    db.read(move |conn| training_games(conn, real_only, max_ply, limit)).await
+}
+
+fn training_games(conn: &rusqlite::Connection, real_only: bool, max_ply: Option<i64>, limit: i64) -> Result<Value, String> {
+    // One transaction, so the games and their moves come from the same moment.
+    let tx = conn.unchecked_transaction().map_err(err)?;
     let games = rows(
-        &conn,
+        &tx,
         "SELECT g.id, date(g.started_at) AS date, g.mode, g.student_color AS color, g.result, g.opening_name AS openingName,
                 g.source, g.opponent_rating AS opponentRating, g.opponent_name AS opponentName
          FROM games g
@@ -270,7 +275,7 @@ pub fn db_training_games(db: State<Db>, real_only: bool, max_ply: Option<i64>, l
     for mut g in games {
         let id = g["id"].as_i64().unwrap_or_default();
         g["moves"] = json!(rows(
-            &conn,
+            &tx,
             "SELECT ply, san, uci, fen_before AS fenBefore, by_student AS byStudent, eval_before AS evalBefore,
                     eval_after AS evalAfter, cp_loss AS cpLoss, best_uci AS bestUci, class, phase, tags
              FROM moves WHERE game_id = ?1 AND (?2 IS NULL OR ply <= ?2) ORDER BY ply",
